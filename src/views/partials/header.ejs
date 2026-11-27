@@ -15,9 +15,9 @@
     <div class="collapse navbar-collapse mt-2 mt-lg-0" id="navbarSupportedContent">
       
       <!-- 2. Prominent Central Search Bar -->
-      <form class="d-flex flex-grow-1 mx-lg-4 my-2 my-lg-0" role="search" action="/search" method="GET">
+      <form class="d-flex flex-grow-1 mx-lg-4 my-2 my-lg-0" role="search" action="/" method="GET">
         <div class="input-group w-100">
-          <input class="form-control border-0 rounded-start shadow-none px-3" type="search" name="q" placeholder="Search for products, brands and more" aria-label="Search">
+          <input class="form-control border-0 rounded-start shadow-none px-3" type="search" name="q" value="<%= typeof searchQuery === 'string' ? searchQuery : '' %>" placeholder="Search for products, brands and more" aria-label="Search">
           <button class="btn btn-light text-primary px-3 rounded-end border-0" type="submit" aria-label="Submit Search">
             <i class="bi bi-search"></i>
           </button>
@@ -27,22 +27,13 @@
       <!-- 3. Right-side Navigation Actions -->
       <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-3 mb-2 mb-lg-0">
         
-        <!-- Login Button -->
+        <!-- Customer account -->
         <li class="nav-item my-1 my-lg-0">
-          <a class="btn btn-light text-primary fw-semibold px-4 py-1 w-100 w-lg-auto" href="/login">Login</a>
-        </li>
-
-        <!-- Categories Dropdown -->
-        <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle text-white fw-medium" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            Categories
-          </a>
-          <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2" aria-labelledby="navbarDropdown">
-            <li><a class="dropdown-item" href="/category/electronics">Electronics</a></li>
-            <li><a class="dropdown-item" href="/category/fashion">Fashion</a></li>
-            <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item fw-semibold" href="/categories">All Categories</a></li>
-          </ul>
+          <% if (typeof customer !== "undefined" && customer) { %>
+            <a class="btn btn-light text-primary fw-semibold px-4 py-1 w-100 w-lg-auto" href="/account">My Account</a>
+          <% } else { %>
+            <a class="btn btn-light text-primary fw-semibold px-4 py-1 w-100 w-lg-auto" href="/login">Login</a>
+          <% } %>
         </li>
 
         <!-- Cart -->
@@ -50,9 +41,16 @@
           <a class="nav-link text-white fw-medium d-flex align-items-center gap-1" href="/cart">
             <i class="bi bi-cart3 fs-5"></i>
             <span>Cart</span>
-            <span class="badge bg-warning text-dark rounded-pill ms-1">0</span>
+            <span class="badge bg-warning text-dark rounded-pill ms-1"><%= typeof customer !== "undefined" && customer ? (customer.cart || []).reduce((count, item) => count + Number(item.quantity || 0), 0) : 0 %></span>
           </a>
         </li>
+        <% if (typeof customer !== "undefined" && customer) { %>
+          <li class="nav-item">
+            <form action="/logout" method="POST">
+              <button class="nav-link text-white-50 small border-0 bg-transparent" type="submit">Log out</button>
+            </form>
+          </li>
+        <% } %>
 
         <!-- Admin Link -->
         <li class="nav-item">

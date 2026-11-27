@@ -1,11 +1,278 @@
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Otp Verification </title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>OTP Verification</title>
+
+    <!-- Bootstrap CSS -->
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+        crossorigin="anonymous"
+    />
+
+    <style>
+        body {
+            min-height: 100vh;
+            background-color: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .otp-card {
+            max-width: 420px;
+            width: 100%;
+            border: 0;
+            border-radius: 1rem;
+        }
+
+        .otp-single-input {
+            height: 3.75rem;
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: 0.55rem;
+            text-align: center;
+            padding: 0 0.75rem;
+        }
+
+        .otp-single-input:focus {
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.2);
+            border-color: #0d6efd;
+        }
+
+        .otp-single-input:disabled {
+            background-color: #e9ecef;
+        }
+    </style>
 </head>
+
 <body>
-    
+
+    <div class="container px-3">
+
+        <div class="card otp-card shadow-sm mx-auto">
+
+            <div class="card-body p-4 p-sm-5">
+
+                <!-- Header -->
+                <div class="text-center mb-4">
+
+                    <div class="badge text-bg-primary-subtle text-primary rounded-pill px-3 py-2 mb-2">
+                        Two-Step Verification
+                    </div>
+
+                    <h4 class="fw-bold mb-1">
+                        Enter Verification Code
+                    </h4>
+
+                    <p class="text-muted small mb-0">
+                        <%= message %> to
+                        <span class="fw-semibold text-dark">
+                            <%= email %>
+                        </span>
+                    </p>
+
+                </div>
+
+                <!-- OTP Form -->
+                <form id="otpForm" action="/admin/verify-otp" method="POST">
+
+                    <div class="mb-2">
+                        <input type="email" name="email" id="email" value="<%=email%>" hidden>
+                        <input
+                            type="text"
+                            inputmode="numeric"
+                            autocomplete="one-time-code"
+                            maxlength="6"
+                            pattern="[0-9]{6}"
+                            placeholder="••••••"
+                            class="form-control otp-single-input"
+                            aria-label="6-digit OTP code"
+                            required
+                            name="otp"
+                            id="otpInput"
+                        />
+
+                    </div>
+
+                    <!-- Expiration Countdown -->
+                    <div class="text-center small text-muted mb-3">
+
+                        Code expires in
+
+                        <span
+                            id="expiryCountdown"
+                            class="fw-semibold text-dark"
+                        >
+                            02:00
+                        </span>
+
+                    </div>
+
+                    <!-- Feedback -->
+                    <div
+                        id="otpFeedback"
+                        class="alert d-none py-2 small mb-3"
+                        role="alert"
+                    ></div>
+
+                    <!-- Verify Button -->
+                    <button
+                        type="submit"
+                        id="verifyBtn"
+                        class="btn btn-primary w-100 py-2 fw-semibold"
+                    >
+                        Verify Code
+                    </button>
+
+                </form>
+
+                <!-- Resend OTP -->
+                <div class="text-center mt-4 small text-muted">
+
+                    Didn't receive the code?
+
+                    <button
+                        type="button"
+                        id="resendBtn"
+                        class="btn btn-link btn-sm p-0 align-baseline text-decoration-none fw-semibold"
+                        disabled
+                    >
+                        Resend in <span id="timer">30</span>s
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        // Backend expiration timestamp
+        const OTP_EXPIRES_AT = <%- JSON.stringify(new Date(time).getTime()) %>;
+
+        const otpForm = document.getElementById("otpForm");
+        const otpInput = document.getElementById("otpInput");
+        const verifyBtn = document.getElementById("verifyBtn");
+        const expiryCountdown = document.getElementById("expiryCountdown");
+        const resendBtn = document.getElementById("resendBtn");
+        const timerElement = document.getElementById("timer");
+        const otpFeedback = document.getElementById("otpFeedback");
+
+        // Display feedback
+        function showFeedback(message, type = "danger") {
+            otpFeedback.textContent = message;
+            otpFeedback.className = `alert alert-${type} py-2 small mb-3`;
+        }
+
+        // OTP expiration countdown
+        function updateOtpCountdown() {
+
+            const remaining = Math.max(
+                0,
+                Math.ceil((OTP_EXPIRES_AT - Date.now()) / 1000)
+            );
+
+            const minutes = Math.floor(remaining / 60);
+            const seconds = remaining % 60;
+
+            expiryCountdown.textContent =
+                `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+
+            if (remaining <= 0) {
+
+                expiryCountdown.textContent = "Expired";
+
+                otpInput.disabled = true;
+                verifyBtn.disabled = true;
+
+                showFeedback("Your OTP has expired. Please request a new OTP.");
+
+                return false;
+            }
+
+            return true;
+        }
+
+        updateOtpCountdown();
+
+        const otpInterval = setInterval(() => {
+
+            const valid = updateOtpCountdown();
+
+            if (!valid) {
+                clearInterval(otpInterval);
+            }
+
+        }, 1000);
+
+
+        // Resend cooldown
+        let resendRemaining = 30;
+
+        const resendInterval = setInterval(() => {
+
+            resendRemaining--;
+
+            timerElement.textContent = resendRemaining;
+
+            if (resendRemaining <= 0) {
+
+                clearInterval(resendInterval);
+
+                resendBtn.disabled = false;
+                resendBtn.textContent = "Resend OTP";
+
+            }
+
+        }, 1000);
+
+
+        // Only allow numeric OTP
+        otpInput.addEventListener("input", function () {
+
+            this.value = this.value.replace(/[^0-9]/g, "").slice(0, 6);
+
+        });
+
+
+        // Form validation
+        otpForm.addEventListener("submit", function (event) {
+
+            if (!updateOtpCountdown()) {
+
+                event.preventDefault();
+                return;
+            }
+
+            if (!/^[0-9]{6}$/.test(otpInput.value)) {
+
+                event.preventDefault();
+
+                showFeedback("Please enter a valid 6-digit OTP.");
+
+                otpInput.focus();
+
+            }
+
+        });
+
+
+        // Resend OTP
+        resendBtn.addEventListener("click", function () {
+
+            window.location.href = "/resend-otp";
+
+        });
+
+    </script>
+
 </body>
 </html>

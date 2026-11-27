@@ -13,200 +13,165 @@
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
+    <style>
+        body { background: #f1f3f6; }
+        .panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+        .stat-label { font-size: .8rem; color: #878787; text-transform: uppercase; letter-spacing: .3px; }
+        .btn-primary { background: #2874f0; border-color: #2874f0; }
+        .btn-primary:hover { background: #1c5fd0; border-color: #1c5fd0; }
+        .table thead th {
+            background: #f9fafc; color: #878787; font-size: .75rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: .4px; border-bottom: 1px solid #e0e0e0;
+        }
+        .avatar-sm {
+            width: 34px; height: 34px; border-radius: 50%; background: #e8f0fe; color: #2874f0;
+            font-weight: 700; font-size: .85rem; display: inline-flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+    </style>
 </head>
 
-<body class="bg-light">
+<body>
 
-    <!-- Main Layout -->
-    <div class="d-flex min-vh-100">
+    <%
+        // Works whether a record stores status as "active"/"inactive" or isActive as a string/boolean
+        const isAdminActive = function (a) {
+            const v = a.status !== undefined ? a.status : a.isActive;
+            return v === 'active' || v === true;
+        };
+        const activeCount = admins.filter(isAdminActive).length;
+    %>
 
-        <!-- Sidebar -->
-        <%- include('./sidebar.ejs') %>
+    <!-- Header navigation (replaces the sidebar) -->
+    <%- include('./sidebar.ejs') %>
 
-            <!-- Main Content -->
-            <main class="main-content flex-grow-1 p-3 p-md-4">
+    <!-- Page content -->
+    <main class="container-xl py-3 py-md-4">
 
-                <!-- Header -->
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <!-- Title -->
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb small mb-1">
+                <li class="breadcrumb-item"><a href="/admin/dashboard" class="text-decoration-none">Dashboard</a></li>
+                <li class="breadcrumb-item">Users</li>
+                <li class="breadcrumb-item active" aria-current="page">Administrators</li>
+            </ol>
+        </nav>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+            <div>
+                <h3 class="fw-bold mb-1 fs-4">Admin Management</h3>
+                <p class="text-secondary mb-0 small">Manage all platform administrators.</p>
+            </div>
 
-                    <div>
-                        <h3 class="fw-bold mb-1">Admin Management</h3>
-                        <p class="text-secondary mb-0">
-                            Manage all platform administrators.
-                        </p>
-                    </div>
+            <a href="/superadmin/admins/create" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg me-1"></i>Add Administrator
+            </a>
+        </div>
 
-                    <a href="/superadmin/admins/create" class="btn btn-primary">
-                        <i class="bi bi-plus-lg me-1"></i>
-                        Add Administrator
-                    </a>
-
+        <!-- Statistics -->
+        <div class="row g-3 mb-3">
+            <div class="col-12 col-md-4">
+                <div class="panel p-3">
+                    <div class="stat-label">Total Administrators</div>
+                    <h3 class="fw-bold mb-0 mt-1"><%= admins.length %></h3>
                 </div>
-
-                <!-- Statistics -->
-                <div class="row g-3 mb-4">
-
-                    <div class="col-12 col-md-4">
-                        <div class="card border-0 shadow-sm">
-                            <div class="card-body">
-                                <small class="text-secondary">Total Administrators</small>
-                                <h3 class="fw-bold mb-0">
-                                    <%= admins.length %>
-                                </h3>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-12 col-md-4">
-                        <div class="card border-0 shadow-sm">
-                            <div class="card-body">
-                                <small class="text-secondary">Active Administrators</small>
-                                <h3 class="fw-bold mb-0">
-                                    <%= admins.filter(admin=> admin.status === "active").length %>
-                                </h3>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-12 col-md-4">
-                        <div class="card border-0 shadow-sm">
-                            <div class="card-body">
-                                <small class="text-secondary">Inactive Administrators</small>
-                                <h3 class="fw-bold mb-0">
-                                    <%= admins.filter(admin=> admin.status === "inactive").length %>
-                                </h3>
-                            </div>
-                        </div>
-                    </div>
-
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="panel p-3">
+                    <div class="stat-label">Active Administrators</div>
+                    <h3 class="fw-bold mb-0 mt-1 text-success"><%= activeCount %></h3>
                 </div>
-
-                <!-- Admin Table -->
-                <div class="card border-0 shadow-sm">
-
-                    <div class="card-header bg-white py-3">
-                        <h5 class="mb-0 fw-bold">All Administrators</h5>
-                    </div>
-
-                    <div class="card-body">
-
-                        <div class="table-responsive">
-
-                            <table class="table table-hover align-middle">
-
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>#</th>
-                                        <th>Administrator</th>
-                                        <th>Email</th>
-                                        <th>Status</th>
-                                        <th>Created At</th>
-                                        <th>Actions</th>
-                                    </tr>
-                                </thead>
-
-                                <tbody>
-
-                                    <% if (admins.length> 0) { %>
-
-                                        <% admins.forEach((admin, index)=> { %>
-
-                                            <tr>
-
-                                                <td>
-                                                    <%= index + 1 %>
-                                                </td>
-
-                                                <td>
-                                                    <div class="fw-semibold">
-                                                        <%= admin.name %>
-                                                    </div>
-                                                </td>
-
-                                                <td>
-                                                    <%= admin.email %>
-                                                </td>
-
-
-
-                                                <td>
-                                                    <% if (admin.isActive==="active" ) { %>
-                                                        <span class="badge bg-success">
-                                                            Active
-                                                        </span>
-                                                        <% } else { %>
-                                                            <span class="badge bg-danger">
-                                                                Inactive
-                                                            </span>
-                                                            <% } %>
-                                                </td>
-
-                                                <td>
-                                                    <%= admin.createdAt ? new Date(admin.createdAt).toLocaleDateString()
-                                                        : "N/A" %>
-                                                </td>
-
-                                                <td>
-                                                    <div class="d-flex gap-2">
-
-                                                        <a href="/admin/admin/<%= admin._id %>"
-                                                            class="btn btn-sm btn-outline-primary" title="View">
-                                                            <i class="bi bi-eye"></i>
-                                                        </a>
-
-                                                        <a href="/admin/admin/<%= admin._id %>/edit"
-                                                            class="btn btn-sm btn-outline-warning" title="Edit">
-                                                            <i class="bi bi-pencil"></i>
-                                                        </a>
-
-                                                        <form action="/admin/admin/<%= admin._id %>/delete"
-                                                            method="POST"
-                                                            onsubmit="return confirm('Are you sure you want to delete this administrator?')">
-
-                                                            <button type="submit" class="btn btn-sm btn-outline-danger"
-                                                                title="Delete">
-                                                                <i class="bi bi-trash"></i>
-                                                            </button>
-
-                                                        </form>
-
-                                                    </div>
-                                                </td>
-
-                                            </tr>
-
-                                            <% }); %>
-
-                                                <% } else { %>
-
-                                                    <tr>
-                                                        <td colspan="7" class="text-center py-5">
-
-                                                            <i class="bi bi-people fs-1 text-secondary"></i>
-
-                                                            <h6 class="mt-2">No Administrators Found</h6>
-
-                                                            <p class="text-secondary mb-0">
-                                                                Add your first administrator.
-                                                            </p>
-
-                                                        </td>
-                                                    </tr>
-
-                                                    <% } %>
-
-                                </tbody>
-
-                            </table>
-
-                        </div>
-
-                    </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="panel p-3">
+                    <div class="stat-label">Inactive Administrators</div>
+                    <h3 class="fw-bold mb-0 mt-1 text-danger"><%= admins.length - activeCount %></h3>
                 </div>
+            </div>
+        </div>
 
-            </main>
+        <!-- Admin table -->
+        <div class="panel">
+            <div class="px-3 py-3 border-bottom">
+                <h5 class="mb-0 fw-bold fs-6">All Administrators</h5>
+            </div>
 
-    </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="text-nowrap">
+                        <tr>
+                            <th class="ps-3">#</th>
+                            <th>Administrator</th>
+                            <th>Email</th>
+                            <th>Status</th>
+                            <th>Created At</th>
+                            <th class="pe-3 text-end">Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <% if (admins.length > 0) { %>
+                            <% admins.forEach((adm, index) => { %>
+                                <tr>
+                                    <td class="ps-3"><%= index + 1 %></td>
+
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="avatar-sm"><%= (adm.name || '?').charAt(0).toUpperCase() %></span>
+                                            <span class="fw-semibold"><%= adm.name %></span>
+                                        </div>
+                                    </td>
+
+                                    <td class="text-break"><%= adm.email %></td>
+
+                                    <td>
+                                        <% if (isAdminActive(adm)) { %>
+                                            <span class="badge bg-success">Active</span>
+                                        <% } else { %>
+                                            <span class="badge bg-danger">Inactive</span>
+                                        <% } %>
+                                    </td>
+
+                                    <td class="text-nowrap">
+                                        <%= adm.createdAt ? new Date(adm.createdAt).toLocaleDateString() : "N/A" %>
+                                    </td>
+
+                                    <td class="pe-3">
+                                        <div class="d-flex gap-2 justify-content-end">
+                                            <a href="/admin/admin/<%= adm._id %>"
+                                                class="btn btn-sm btn-outline-primary" title="View">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+
+                                            <a href="/admin/admin/<%= adm._id %>/edit"
+                                                class="btn btn-sm btn-outline-warning" title="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+
+                                            <form action="/admin/admin/<%= adm._id %>/delete" method="POST"
+                                                onsubmit="return confirm('Are you sure you want to delete this administrator?')">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        <% } else { %>
+                            <tr>
+                                <td colspan="6" class="text-center py-5">
+                                    <i class="bi bi-people fs-1 text-secondary"></i>
+                                    <h6 class="mt-2">No Administrators Found</h6>
+                                    <p class="text-secondary mb-0 small">Add your first administrator.</p>
+                                </td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
 

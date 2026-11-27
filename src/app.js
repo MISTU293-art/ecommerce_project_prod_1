@@ -6,6 +6,16 @@ import cookieParser from 'cookie-parser';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import connectDb from './config/db.config.js';
+import { getProducts, getProductsByCategory } from './controller/home_page.controller.js';
+import adminAuthRoutes from './routes/admin_auth.routes.js';
+import adminManagemntRoute from './routes/admin_management.routes.js';
+import prodctRoute from './routes/product.routes.js';
+import customerAuthRoutes from './routes/customer_auth.routes.js';
+import { optionalCustomer, requireCustomer } from './middleware/customer_auth.middleware.js';
+import { cancelCustomerOrder } from './controller/order.controller.js';
+import { showCustomerAccount } from './controller/customer_account.controller.js';
+import cartRoutes from './routes/cart.routes.js';
+import checkoutRoutes from './routes/checkout.routes.js';
 // Configure dotenv
 dotenv.config({
     path: ".env"
@@ -34,53 +44,19 @@ app.use(express.static(path.join(__dirname, 'public')));
 // db connection
 connectDb()
 /** Home Page */
-const productData = [
-  {
-    id: 1,
-    name: 'Wireless Noise-Canceling Headphones',
-    description: 'Premium over-ear headphones with active noise cancellation, 30-hour battery life, and plush memory foam ear cushions.',
-    price: 149.99,
-    currency: 'Rs',
-    image: 'https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=900&q=80',
-    category: 'Electronics',
-    inStock: true,
-    rating: 4.5,
-  },
-  {
-    id: 2,
-    name: 'Ergonomic Mechanical Keyboard',
-    description: 'RGB backlit mechanical keyboard with customizable switches, hot-swappable PCB, and durable aluminum frame.',
-    price: 89.5,
-    currency: 'Rs',
-    image: 'https://images.unsplash.com/photo-1511467687858-23d96c32e4ae?auto=format&fit=crop&w=900&q=80',
-    category: 'Accessories',
-    inStock: true,
-    rating: 4.8,
-  },
-  {
-    id: 3,
-    name: 'Minimalist Stainless Steel Water Bottle',
-    description: 'Double-walled vacuum insulated bottle keeps drinks cold for 24 hours or hot for 12 hours. 750ml capacity.',
-    price: 24.99,
-    currency: 'Rs',
-    image: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=900&q=80',
-    category: 'Lifestyle',
-    inStock: false,
-    rating: 4.2,
-  },
-];
-app.get('/', (req, res) => {
-    res.render('index',{products:productData});
-});
+app.get('/', optionalCustomer, getProducts);
 app.use((req, res, next) => {
   res.locals.currentPath = req.originalUrl;
   next();
 });
+app.get('/category/:slug', optionalCustomer, getProductsByCategory);
 /** Admin Auth Router */
-import adminAuthRoutes from './routes/admin_auth.routes.js';
-import adminManagemntRoute from './routes/admin_management.routes.js';
-import prodctRoute from './routes/product.routes.js';
 app.use('/admin',adminAuthRoutes);
 app.use("/admin/management",adminManagemntRoute);
+app.use("/", customerAuthRoutes);
+app.get('/account', requireCustomer, showCustomerAccount);
+app.post('/account/orders/:orderId/cancel', requireCustomer, cancelCustomerOrder);
+app.use('/cart', cartRoutes);
+app.use('/checkout', checkoutRoutes);
 app.use('/product',prodctRoute);
 export default app;

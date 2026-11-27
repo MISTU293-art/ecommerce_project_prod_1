@@ -1,0 +1,177 @@
+<style>
+  .catalog-layout {
+    align-items: flex-start;
+  }
+
+  .category-sidebar {
+    position: sticky;
+    top: 1rem;
+    border: 1px solid #e5e7eb;
+    border-radius: .5rem;
+    background: #fff;
+  }
+
+  .category-sidebar .list-group-item.active {
+    background: #2874f0;
+    border-color: #2874f0;
+  }
+
+  .mobile-categories {
+    display: flex;
+    gap: .5rem;
+    overflow-x: auto;
+    padding-bottom: .75rem;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mobile-categories .btn {
+    flex: 0 0 auto;
+  }
+
+  .catalog-product-image {
+    height: 190px;
+    object-fit: contain;
+  }
+
+  @media (max-width: 575.98px) {
+    .catalog-product-image {
+      height: 150px;
+    }
+
+    .catalog-card .card-body {
+      padding: .75rem;
+    }
+
+    .catalog-card .btn {
+      font-size: .875rem;
+    }
+  }
+</style>
+
+<main class="container my-4 my-md-5">
+  <div class="row g-3 g-lg-4 catalog-layout">
+    <aside class="col-lg-3 d-none d-lg-block" aria-label="Product categories">
+      <div class="category-sidebar p-3">
+        <h2 class="h6 fw-bold px-2 mb-3">Shop by category</h2>
+        <div class="list-group list-group-flush">
+          <a href="/" class="list-group-item list-group-item-action <%= selectedCategory ? '' : 'active' %>"
+            <%=selectedCategory ? '' : 'aria-current="page"' %>
+            >All products</a>
+          <% categories.forEach(category=> { %>
+            <a href="/category/<%= category.slug %>"
+              class="list-group-item list-group-item-action <%= selectedCategory && selectedCategory.value === category.value ? 'active' : '' %>"
+              <%=selectedCategory && selectedCategory.value===category.value ? 'aria-current="page"' : '' %>
+              ><%= category.label %></a>
+            <% }) %>
+        </div>
+      </div>
+    </aside>
+
+    <section class="col-12 col-lg-9" aria-labelledby="catalog-title">
+      <nav class="mobile-categories d-lg-none" aria-label="Product categories">
+        <a href="/<%= searchQuery ? `?q=${encodeURIComponent(searchQuery)}` : '' %>"
+          class="btn btn-sm <%= selectedCategory ? 'btn-outline-primary' : 'btn-primary' %>">All</a>
+        <% categories.forEach(category=> { %>
+          <a href="/category/<%= category.slug %><%= searchQuery ? `?q=${encodeURIComponent(searchQuery)}` : '' %>"
+            class="btn btn-sm <%= selectedCategory && selectedCategory.value === category.value ? 'btn-primary' : 'btn-outline-primary' %>">
+            <%= category.label %>
+          </a>
+          <% }) %>
+      </nav>
+
+      <div class="d-flex justify-content-between align-items-end mb-3 mb-md-4">
+        <div>
+          <h1 id="catalog-title" class="h3 mb-1">
+            <%= listingTitle %>
+          </h1>
+          <p class="text-muted mb-0">
+            <%= totalProducts %> products
+          </p>
+        </div>
+      </div>
+
+      <% if (products.length> 0) { %>
+        <div class="row g-3 g-lg-4">
+          <% products.forEach(product=> { %>
+            <div class="col-6 col-md-4">
+              <article class="card catalog-card h-100 shadow-sm">
+                <a href="/product/view/<%= product._id %>" class="text-decoration-none">
+                  <img src="<%= product.main_image || '/public/logo.png' %>"
+                    class="card-img-top p-2 p-sm-3 catalog-product-image" alt="<%= product.name %>" loading="lazy">
+                </a>
+                <div class="card-body d-flex flex-column">
+                  <div class="small text-muted text-capitalize mb-1">
+                    <%= product.category %>
+                  </div>
+                  <h2 class="h6 card-title">
+                    <%= product.name %>
+                  </h2>
+                  <% if (product.short_description) { %>
+                    <p class="card-text text-muted small">
+                      <%= product.short_description %>
+                    </p>
+                    <% } %>
+                      <% if (product.brand) { %>
+                        <p class="small mb-2">Brand: <%= product.brand %>
+                        </p>
+                        <% } %>
+
+                          <div class="mt-auto">
+                            <div class="d-flex align-items-baseline flex-wrap gap-2 mb-2">
+                              <span class="h5 mb-0 text-primary">₹<%= Number(product.price || 0).toFixed(2) %></span>
+                              <% if (product.mrp> product.price) { %>
+                                <del class="small text-muted">₹<%= Number(product.mrp).toFixed(2) %></del>
+                                <span class="small text-success">
+                                  <%= product.discount %>% off
+                                </span>
+                                <% } %>
+                            </div>
+                            <% if (product.stock> 0) { %>
+                              <span class="badge bg-success mb-3">In stock</span>
+                              <% } else { %>
+                                <span class="badge bg-secondary mb-3">Out of stock</span>
+                                <% } %>
+                                  <a href="/product/view/<%= product._id %>" class="btn btn-outline-primary w-100">View
+                                    product</a>
+                          </div>
+                </div>
+              </article>
+            </div>
+            <% }) %>
+        </div>
+
+        <% if (totalPages> 1) { %>
+          <nav class="mt-4 mt-md-5" aria-label="Product pages">
+            <ul class="pagination justify-content-center flex-wrap">
+              <li class="page-item <%= currentPage === 1 ? 'disabled' : '' %>">
+                <a class="page-link" href="<%= pagePath %>?page=<%= currentPage - 1 %><%= searchQuery ? `&q=${encodeURIComponent(searchQuery)}` : '' %>"
+                  aria-label="Previous page">Previous</a>
+              </li>
+              <% pages.forEach(page=> { %>
+                <% if (page===null) { %>
+                  <li class="page-item disabled" aria-hidden="true"><span class="page-link">…</span></li>
+                  <% } else { %>
+                    <li class="page-item <%= page === currentPage ? 'active' : '' %>">
+                      <a class="page-link" href="<%= pagePath %>?page=<%= page %><%= searchQuery ? `&q=${encodeURIComponent(searchQuery)}` : '' %>" <%=page===currentPage
+                        ? 'aria-current="page"' : '' %>><%= page %></a>
+                    </li>
+                    <% } %>
+                      <% }) %>
+                        <li class="page-item <%= currentPage === totalPages ? 'disabled' : '' %>">
+                          <a class="page-link" href="<%= pagePath %>?page=<%= currentPage + 1 %><%= searchQuery ? `&q=${encodeURIComponent(searchQuery)}` : '' %>"
+                            aria-label="Next page">Next</a>
+                        </li>
+            </ul>
+          </nav>
+          <% } %>
+            <% } else { %>
+              <div class="alert alert-light border text-center py-5" role="status">
+                <h2 class="h5">No products in this listing</h2>
+                <p class="text-muted mb-3">Try another category or browse all products.</p>
+                <a href="/" class="btn btn-outline-primary">Browse all products</a>
+              </div>
+              <% } %>
+    </section>
+  </div>
+</main>

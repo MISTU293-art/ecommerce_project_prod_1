@@ -1,3 +1,7 @@
+<%
+    // Works whether the route passes `admin` or `User`
+    const admin = locals.admin || locals.User || { name: 'Super Admin' };
+%>
 <!doctype html>
 <html lang="en">
 
@@ -14,266 +18,155 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
     <style>
-        body {
-            background-color: #f8f9fa;
+        body { background: #f1f3f6; }
+
+        .stat-card {
+            background: #fff; border: 1px solid #e0e0e0; border-radius: 4px;
+            box-shadow: 0 1px 2px rgba(0,0,0,.06); height: 100%;
+            text-decoration: none; color: inherit; display: block;
+            transition: box-shadow .15s, transform .15s;
         }
-
-        .main-content {
-            min-width: 0;
-            /* lets the content shrink instead of overflowing */
+        .stat-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,.12); transform: translateY(-1px); color: inherit; }
+        .stat-icon {
+            width: 44px; height: 44px; border-radius: 50%;
+            display: inline-flex; align-items: center; justify-content: center; font-size: 1.3rem;
         }
-
-        .profile-avatar {
-            width: 42px;
-            height: 42px;
-            object-fit: cover;
+        .panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+        .panel-title { font-size: 1rem; font-weight: 600; margin: 0; }
+        .quick-link {
+            display: flex; align-items: center; gap: .75rem; padding: .7rem .9rem;
+            border: 1px solid #e9ecef; border-radius: 4px; text-decoration: none; color: #212121;
+            font-size: .9rem; transition: background .15s, border-color .15s;
         }
-
-        /* ---------- Sidebar ---------- */
-        #sidebar {
-            transition: margin-left .25s ease, transform .25s ease;
-        }
-
-        #sidebarBackdrop {
-            display: none;
-        }
-
-        /* Desktop: collapse by sliding out of the layout */
-        @media (min-width: 992px) {
-            #sidebar.sidebar-collapsed {
-                margin-left: -270px;
-            }
-        }
-
-        /* Mobile / tablet: off-canvas panel, hidden by default */
-        @media (max-width: 991.98px) {
-            #sidebar {
-                position: fixed !important;
-                top: 0;
-                left: 0;
-                height: 100vh !important;
-                height: 100dvh !important;
-                max-width: 85vw;
-                z-index: 1045;
-                transform: translateX(-100%);
-            }
-
-            #sidebar.sidebar-open {
-                transform: translateX(0);
-                box-shadow: 0 0 2rem rgba(0, 0, 0, .25);
-            }
-
-            #sidebarBackdrop.show {
-                display: block;
-                position: fixed;
-                inset: 0;
-                z-index: 1040;
-                background: rgba(0, 0, 0, .4);
-            }
-
-            body.sidebar-lock {
-                overflow: hidden;
-            }
-        }
+        .quick-link i { color: #2874f0; font-size: 1.15rem; }
+        .quick-link:hover { background: #f1f6ff; border-color: #2874f0; color: #2874f0; }
     </style>
 </head>
 
 <body>
 
+    <!-- Header navigation (replaces the sidebar and the old top navbar) -->
+    <%- include('./sidebar.ejs') %>
 
+    <!-- Page Content -->
+    <main class="container-xl py-3 py-md-4">
 
-    <div id="sidebarBackdrop"></div>
+        <!-- Welcome -->
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <h4 class="fw-bold mb-1">Welcome back, <%= admin.name %>!</h4>
+                <p class="text-secondary mb-0">Here's what's happening with your marketplace today.</p>
+            </div>
+            <a href="/product/add" class="btn btn-primary btn-sm" style="background:#2874f0;border-color:#2874f0">
+                <i class="bi bi-plus-circle"></i> Add Product
+            </a>
+        </div>
 
-    <div class="d-flex min-vh-100">
+        <!-- Dashboard Cards -->
+        <div class="row g-3">
 
-        <!-- Sidebar -->
-        <%- include('./sidebar.ejs') %>
-
-            <!-- Main Content -->
-            <main class="main-content flex-grow-1">
-
-                <!-- Top Navbar -->
-                <nav class="navbar bg-white border-bottom px-3 px-md-4 py-3 sticky-top flex-nowrap">
-
-                    <div class="d-flex align-items-center gap-3 min-w-0">
-
-                       
-
-                        <div class="text-truncate">
-                            <h5 class="mb-0 fw-bold">Dashboard</h5>
-                            <small class="text-secondary d-none d-sm-block">
-                                Welcome to MyZone Super Admin
-                            </small>
-                        </div>
-
-                    </div>
-
-                    <div class="d-flex align-items-center gap-2 gap-md-3 flex-shrink-0">
-
-                        <!-- Notifications -->
-                        <a href="/superadmin/notifications" class="btn btn-light position-relative"
-                            aria-label="Notifications">
-                            <i class="bi bi-bell fs-5" aria-hidden="true"></i>
-                        </a>
-
-                        <!-- Profile -->
-                        <div class="d-flex align-items-center gap-2">
-
-                            <i class="bi bi-person-circle fs-2 lh-1 text-secondary" aria-hidden="true"></i>
-
-                            <div class="d-none d-md-block lh-sm">
-
-                                <strong class="d-block">
-                                    <%= admin.name %>
-                                </strong>
-
-                                <small class="text-secondary">
-                                    Super Administrator
-                                </small>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </nav>
-
-                <!-- Page Content -->
-                <div class="container-fluid p-3 p-md-4">
-
-                    <!-- Welcome -->
-                    <div class="mb-4">
-                        <h4 class="fw-bold fs-5 fs-md-4">Welcome back, <%= admin.name %>!</h4>
-
-                        <p class="text-secondary mb-0">
-                            Here's what's happening with your marketplace today.
-                        </p>
-                    </div>
-
-
-                    <!-- Dashboard Cards -->
-                    <div class="row g-3">
-
-                        <div class="col-6 col-xl-3">
-                            <div class="card border-0 shadow-sm h-100">
-                                <div class="card-body">
-                                    <i class="bi bi-people fs-3 text-primary" aria-hidden="true"></i>
-                                    <p class="text-secondary mb-1 mt-3">Total Users</p>
-                                    <h3 class="fw-bold mb-0 fs-4 fs-md-3">12,450</h3>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-6 col-xl-3">
-                            <div class="card border-0 shadow-sm h-100">
-                                <div class="card-body">
-                                    <i class="bi bi-shop fs-3 text-success" aria-hidden="true"></i>
-                                    <p class="text-secondary mb-1 mt-3">Total Sellers</p>
-                                    <h3 class="fw-bold mb-0 fs-4 fs-md-3">245</h3>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-6 col-xl-3">
-                            <div class="card border-0 shadow-sm h-100">
-                                <div class="card-body">
-                                    <i class="bi bi-cart3 fs-3 text-warning" aria-hidden="true"></i>
-                                    <p class="text-secondary mb-1 mt-3">Total Orders</p>
-                                    <h3 class="fw-bold mb-0 fs-4 fs-md-3">8,920</h3>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-6 col-xl-3">
-                            <div class="card border-0 shadow-sm h-100">
-                                <div class="card-body">
-                                    <i class="bi bi-currency-rupee fs-3 text-danger" aria-hidden="true"></i>
-                                    <p class="text-secondary mb-1 mt-3">Total Revenue</p>
-                                    <h3 class="fw-bold mb-0 fs-4 fs-md-3">₹4,50,000</h3>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <!-- Additional dashboard sections -->
-                    <div class="card border-0 shadow-sm mt-4">
-                        <div class="card-body">
-                            <h5 class="fw-bold">Platform Overview</h5>
-                            <p class="text-secondary mb-0">
-                                Your marketplace statistics and recent activities
-                                will appear here.
-                            </p>
-                        </div>
-                    </div>
-
+            <div class="col-6 col-xl-3">
+                <div class="stat-card p-3">
+                    <span class="stat-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-people" aria-hidden="true"></i></span>
+                    <p class="text-secondary mb-1 mt-3 small">Customer Accounts</p>
+                    <h3 class="fw-bold mb-0 fs-4"><%= metrics.customerCount %></h3>
                 </div>
+            </div>
 
-            </main>
+            <div class="col-6 col-xl-3">
+                <a href="/product/products" class="stat-card p-3">
+                    <span class="stat-icon bg-success bg-opacity-10 text-success"><i class="bi bi-box-seam" aria-hidden="true"></i></span>
+                    <p class="text-secondary mb-1 mt-3 small">Active Products</p>
+                    <h3 class="fw-bold mb-0 fs-4"><%= metrics.activeProductCount %></h3>
+                </a>
+            </div>
 
-    </div>
+            <div class="col-6 col-xl-3">
+                <a href="/admin/management/orders" class="stat-card p-3">
+                    <span class="stat-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-cart3" aria-hidden="true"></i></span>
+                    <p class="text-secondary mb-1 mt-3 small">Total Orders</p>
+                    <h3 class="fw-bold mb-0 fs-4"><%= metrics.orderCount %></h3>
+                </a>
+            </div>
+
+            <div class="col-6 col-xl-3">
+                <a href="/admin/management/banners" class="stat-card p-3">
+                    <span class="stat-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-images" aria-hidden="true"></i></span>
+                    <p class="text-secondary mb-1 mt-3 small">Active Banners</p>
+                    <h3 class="fw-bold mb-0 fs-4"><%= metrics.activeBannerCount %></h3>
+                </a>
+            </div>
+
+        </div>
+
+        <div class="row g-3 mt-1">
+
+            <div class="col-lg-8">
+                <div class="panel h-100">
+                    <div class="d-flex justify-content-between align-items-center gap-2 p-3 p-md-4 border-bottom">
+                        <div>
+                            <h5 class="panel-title mb-1">Recent Orders</h5>
+                            <p class="text-secondary small mb-0"><%= metrics.pendingOrderCount %> pending</p>
+                        </div>
+                        <a href="/admin/management/orders" class="btn btn-outline-primary btn-sm">All orders</a>
+                    </div>
+                    <% if (recentOrders.length > 0) { %>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th class="ps-3">Product</th>
+                                        <th>Customer</th>
+                                        <th>Total</th>
+                                        <th class="pe-3">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% recentOrders.forEach(order => { %>
+                                        <tr>
+                                            <td class="ps-3">
+                                                <div class="fw-semibold"><%= order.displayItems[0]?.productName || 'Product unavailable' %></div>
+                                                <% if (order.displayItems.length > 1) { %>
+                                                    <small class="text-muted">+ <%= order.displayItems.length - 1 %> more item(s)</small>
+                                                <% } %>
+                                                <small class="text-muted"><%= new Date(order.createdAt).toLocaleDateString() %></small>
+                                            </td>
+                                            <td><%= order.customer ? order.customer.name : 'Account unavailable' %></td>
+                                            <td class="text-nowrap">₹<%= order.displayTotal.toFixed(2) %></td>
+                                            <td class="pe-3">
+                                                <span class="badge bg-<%= order.status === 'pending' ? 'warning text-dark' : ['delivered', 'fulfilled'].includes(order.status) ? 'success' : order.status === 'cancelled' ? 'danger' : 'primary' %>">
+                                                    <%= order.status %>
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    <% }) %>
+                                </tbody>
+                            </table>
+                        </div>
+                    <% } else { %>
+                        <div class="text-center text-secondary p-4">No orders have been placed yet.</div>
+                    <% } %>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="panel p-3 p-md-4 h-100">
+                    <h5 class="panel-title mb-3">Quick Actions</h5>
+                    <div class="d-grid gap-2">
+                        <a href="/product/add" class="quick-link"><i class="bi bi-plus-square" aria-hidden="true"></i>Add Product</a>
+                        <a href="/product/products" class="quick-link"><i class="bi bi-box-seam" aria-hidden="true"></i>Manage Products</a>
+                        <a href="/admin/management/banners" class="quick-link"><i class="bi bi-images" aria-hidden="true"></i>Manage Homepage Banners</a>
+                        <a href="/admin/management/orders" class="quick-link"><i class="bi bi-cart3" aria-hidden="true"></i>View Orders</a>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
-
-    <script>
-        (function () {
-            const sidebar = document.getElementById('sidebar');
-            const toggle = document.getElementById('sidebarToggle');
-            const backdrop = document.getElementById('sidebarBackdrop');
-            if (!sidebar || !toggle) return;
-
-            const isMobile = () => window.innerWidth < 992;
-
-            // Mobile uses "sidebar-open", desktop uses "sidebar-collapsed"
-            function isOpen() {
-                return isMobile()
-                    ? sidebar.classList.contains('sidebar-open')
-                    : !sidebar.classList.contains('sidebar-collapsed');
-            }
-
-            function setOpen(open) {
-                if (isMobile()) {
-                    sidebar.classList.toggle('sidebar-open', open);
-                    backdrop.classList.toggle('show', open);
-                    document.body.classList.toggle('sidebar-lock', open);
-                } else {
-                    sidebar.classList.toggle('sidebar-collapsed', !open);
-                    try { localStorage.setItem('sidebarCollapsed', open ? '0' : '1'); } catch (e) { }
-                }
-                toggle.setAttribute('aria-expanded', String(open));
-            }
-
-            // Initial state: closed on mobile, remembered choice on desktop
-            if (!isMobile()) {
-                let collapsed = false;
-                try { collapsed = localStorage.getItem('sidebarCollapsed') === '1'; } catch (e) { }
-                sidebar.classList.toggle('sidebar-collapsed', collapsed);
-            }
-            toggle.setAttribute('aria-expanded', String(isOpen()));
-
-            toggle.addEventListener('click', () => setOpen(!isOpen()));
-            backdrop.addEventListener('click', () => setOpen(false));
-
-            // Close after tapping a menu link on mobile
-            sidebar.addEventListener('click', (e) => {
-                if (isMobile() && e.target.closest('a')) setOpen(false);
-            });
-
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && isMobile()) setOpen(false);
-            });
-
-            // Clean up state when rotating the phone or resizing the window
-            window.addEventListener('resize', () => {
-                sidebar.classList.remove('sidebar-open');
-                backdrop.classList.remove('show');
-                document.body.classList.remove('sidebar-lock');
-                toggle.setAttribute('aria-expanded', String(isOpen()));
-            });
-        })();
-    </script>
 
 </body>
 

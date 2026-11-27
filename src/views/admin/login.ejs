@@ -12,8 +12,11 @@
 
 <body class="bg-light">
 
-  <!-- Header / Navbar Include -->
-  <%- include('../partials/header.ejs') %>
+  <nav class="navbar bg-primary shadow-sm">
+    <div class="container">
+      <a class="navbar-brand text-white fw-bold" href="/">myZone <span class="small fw-normal">Admin Portal</span></a>
+    </div>
+  </nav>
 
     <!-- Centered Login Form Container -->
     <div class="container d-flex justify-content-center align-items-center" style="min-height: 80vh;">
@@ -44,12 +47,6 @@
               <div class="mb-3">
                 <label for="exampleInputPassword1" class="form-label">Password</label>
                 <input type="password" class="form-control" id="exampleInputPassword1" name="password" required>
-              </div>
-
-              <!-- Remember Me Checkbox -->
-              <div class="mb-3 form-check">
-                <input type="checkbox" class="form-check-input" id="exampleCheck1">
-                <label class="form-check-label" for="exampleCheck1">Remember me</label>
               </div>
 
               <!-- Submit Button -->

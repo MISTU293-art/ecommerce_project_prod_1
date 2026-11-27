@@ -1,26 +1,27 @@
 <%
     // Values passed from the route (all optional)
-    const admin = locals.User || { name: 'Super Admin' };
+    // Set by isLoggedIn middleware (res.locals.admin); falls back to a route-passed `User`
+    const admin = locals.admin || locals.User || { name: 'Super Admin', email: '' };
+    const adminName = admin.name || 'Super Admin';
+    const adminEmail = admin.email || '';
+    const adminInitial = adminName.trim().charAt(0).toUpperCase();
 
-    // Current URL path without query string or trailing slash.
     // Needs this once in app.js:
     //   app.use((req, res, next) => { res.locals.currentPath = req.originalUrl; next(); });
     const currentPath = (locals.currentPath || '').split('?')[0].replace(/\/+$/, '');
-
-    // An explicit activePage from the route still wins over auto-detection
     let active = locals.activePage || '';
 
-    // Single source of truth for the menu
+    // Main menu (shown in the header strip)
     const menu = [
         {
-            title: 'Overview',
+            title: 'Overview', icon: 'bi-speedometer2',
             items: [
                 { key: 'dashboard', href: '/admin/dashboard',      icon: 'bi-speedometer2',   label: 'Dashboard' },
                 { key: 'analytics', href: '/superadmin/analytics', icon: 'bi-graph-up-arrow', label: 'Platform Analytics' }
             ]
         },
         {
-            title: 'User Management',
+            title: 'Users', icon: 'bi-people',
             items: [
                 { key: 'admins',    href: '/admin/management/admins', icon: 'bi-shield-check', label: 'Administrators' },
                 { key: 'sellers',   href: '/superadmin/sellers',      icon: 'bi-shop',         label: 'Sellers' },
@@ -30,18 +31,18 @@
             ]
         },
         {
-            title: 'Marketplace',
+            title: 'Marketplace', icon: 'bi-box-seam',
             items: [
                 { key: 'products',   href: '/product/products',      icon: 'bi-box-seam',               label: 'All Products' },
-                { key: 'categories', href: '/superadmin/categories', icon: 'bi-grid',                   label: 'Categories' },
                 { key: 'addProduct', href: '/product/add',           icon: 'bi-plus-square',            label: 'Add Products' },
-                { key: 'orders',     href: '/superadmin/orders',     icon: 'bi-cart3',                  label: 'All Orders' },
+                { key: 'categories', href: '/superadmin/categories', icon: 'bi-grid',                   label: 'Categories' },
+                { key: 'orders',     href: '/admin/management/orders', icon: 'bi-cart3',                  label: 'All Orders' },
                 { key: 'returns',    href: '/superadmin/returns',    icon: 'bi-arrow-counterclockwise', label: 'Returns & Refunds' },
                 { key: 'reviews',    href: '/superadmin/reviews',    icon: 'bi-star',                   label: 'Reviews & Moderation' }
             ]
         },
         {
-            title: 'Finance & Payments',
+            title: 'Payments', icon: 'bi-wallet2',
             items: [
                 { key: 'payments',     href: '/superadmin/payments',     icon: 'bi-wallet2',          label: 'Payments' },
                 { key: 'commissions',  href: '/superadmin/commissions',  icon: 'bi-percent',          label: 'Seller Commissions' },
@@ -51,15 +52,15 @@
             ]
         },
         {
-            title: 'Marketing',
+            title: 'Marketing', icon: 'bi-megaphone',
             items: [
                 { key: 'coupons',       href: '/superadmin/coupons',       icon: 'bi-ticket-perforated', label: 'Coupons & Offers' },
-                { key: 'banners',       href: '/superadmin/banners',       icon: 'bi-images',            label: 'Homepage Banners' },
+                { key: 'banners',       href: '/admin/management/banners', icon: 'bi-images',            label: 'Homepage Banners' },
                 { key: 'notifications', href: '/superadmin/notifications', icon: 'bi-bell',              label: 'Notifications' }
             ]
         },
         {
-            title: 'System Management',
+            title: 'System', icon: 'bi-gear',
             items: [
                 { key: 'settings', href: '/superadmin/settings', icon: 'bi-gear',                   label: 'General Settings' },
                 { key: 'security', href: '/superadmin/security', icon: 'bi-shield-lock',            label: 'Security & Access' },
@@ -67,244 +68,435 @@
                 { key: 'reports',  href: '/superadmin/reports',  icon: 'bi-file-earmark-bar-graph', label: 'System Reports' },
                 { key: 'backup',   href: '/superadmin/backup',   icon: 'bi-database',               label: 'Database Backup' }
             ]
-        },
-        {
-            title: 'Account',
-            items: [
-                { key: 'profile', href: '/superadmin/profile', icon: 'bi-person-circle',   label: 'My Profile' },
-                { key: 'help',    href: '/superadmin/help',    icon: 'bi-question-circle', label: 'Support Center' }
-            ]
         }
     ];
 
-    // Auto-detect the active item from the URL (longest matching href wins,
-    // so /superadmin/sellers/12 keeps "Sellers" highlighted)
+    // Account items live in the profile dropdown
+    const accountItems = [
+        { key: 'profile', href: '#adminProfileModal', icon: 'bi-person-circle',   label: 'My Profile' },
+        { key: 'help',    href: '/superadmin/help',    icon: 'bi-question-circle', label: 'Support Center' }
+    ];
+
+    // Auto-detect active item (longest matching href wins)
     if (!active && currentPath) {
         let bestLen = 0;
-        menu.forEach(function (section) {
+        menu.concat([{ items: accountItems }]).forEach(function (section) {
             section.items.forEach(function (item) {
                 const matches = currentPath === item.href || currentPath.startsWith(item.href + '/');
-                if (matches && item.href.length > bestLen) {
-                    bestLen = item.href.length;
-                    active = item.key;
-                }
+                if (matches && item.href.length > bestLen) { bestLen = item.href.length; active = item.key; }
             });
         });
     }
 %>
 
 <style>
-    /* ---------- Desktop (lg and up): unchanged sticky sidebar ---------- */
-    #sidebar { width: 270px; }
-    #mobileBar, #sidebarBackdrop, #sidebarClose { display: none; }
+    :root {
+        --sh-blue: #2874f0;
+        --sh-blue-dark: #1c5fd0;
+        --sh-yellow: #ffe500;
+        --sh-text: #212121;
+        --sh-muted: #878787;
+        --sh-border: #e0e0e0;
+    }
 
-    /* ---------- Mobile / tablet (below lg): off-canvas drawer ---------- */
+    /* ---------- Top blue bar ---------- */
+    #sellerHeader { position: sticky; top: 0; z-index: 1030; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+
+    .sh-top { background: var(--sh-blue); color: #fff; }
+    .sh-top .sh-inner {
+        display: flex; align-items: center; gap: 1rem;
+        height: 56px; padding: 0 1rem; max-width: 1600px; margin: 0 auto;
+    }
+    .sh-brand { color: #fff; text-decoration: none; line-height: 1.05; display: flex; flex-direction: column; }
+    .sh-brand:hover { color: #fff; }
+    .sh-brand .name { font-size: 1.3rem; font-weight: 700; font-style: italic; letter-spacing: -.3px; }
+    .sh-brand .sub  { font-size: .68rem; opacity: .9; font-style: italic; }
+    .sh-brand .sub b { color: var(--sh-yellow); font-weight: 600; }
+
+    .sh-search { position: relative; flex: 1 1 auto; max-width: 480px; margin-left: 1rem; }
+    .sh-search input {
+        width: 100%; border: 0; border-radius: 2px; height: 36px;
+        padding: 0 2.5rem 0 .9rem; font-size: .9rem; color: var(--sh-text);
+        box-shadow: 0 2px 4px rgba(0,0,0,.15);
+    }
+    .sh-search input:focus { outline: 2px solid var(--sh-yellow); }
+    .sh-search button {
+        position: absolute; right: 0; top: 0; height: 36px; width: 40px;
+        border: 0; background: transparent; color: var(--sh-blue);
+    }
+
+    .sh-actions { margin-left: auto; display: flex; align-items: center; gap: .25rem; }
+    .sh-icon-btn {
+        position: relative; color: #fff; background: transparent; border: 0;
+        height: 40px; min-width: 40px; border-radius: 4px;
+        display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
+        font-size: 1.2rem;
+    }
+    .sh-icon-btn:hover { background: rgba(255,255,255,.14); color: #fff; }
+    .sh-profile-btn { gap: .5rem; padding: 0 .6rem; font-size: .9rem; font-weight: 500; }
+    .sh-avatar {
+        width: 28px; height: 28px; border-radius: 50%;
+        background: #fff; color: var(--sh-blue); font-weight: 700; font-size: .85rem;
+        display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    /* ---------- White menu strip ---------- */
+    .sh-nav { background: #fff; border-bottom: 1px solid var(--sh-border); }
+    .sh-nav .sh-inner { max-width: 1600px; margin: 0 auto; padding: 0 .5rem; }
+    .sh-menu { list-style: none; margin: 0; padding: 0; display: flex; align-items: stretch; }
+    .sh-menu > li { position: relative; }
+    .sh-menu > li > a.sh-link {
+        display: flex; align-items: center; gap: .4rem; height: 46px;
+        padding: 0 1rem; color: var(--sh-text); text-decoration: none;
+        font-size: .9rem; font-weight: 500; border-bottom: 3px solid transparent;
+        white-space: nowrap; cursor: pointer;
+    }
+    .sh-menu > li > a.sh-link .caret { font-size: .65rem; color: var(--sh-muted); transition: transform .15s; }
+    .sh-menu > li:hover > a.sh-link,
+    .sh-menu > li.open > a.sh-link { color: var(--sh-blue); }
+    .sh-menu > li.active > a.sh-link { color: var(--sh-blue); border-bottom-color: var(--sh-blue); }
+
+    .sh-drop {
+        display: none; position: absolute; top: 100%; left: 0; min-width: 240px;
+        background: #fff; border: 1px solid var(--sh-border); border-top: 0;
+        box-shadow: 0 6px 16px rgba(0,0,0,.16); padding: .35rem 0; z-index: 1040;
+        border-radius: 0 0 4px 4px;
+    }
+    .sh-drop a {
+        display: flex; align-items: center; gap: .65rem; padding: .55rem 1rem;
+        color: var(--sh-text); text-decoration: none; font-size: .88rem;
+    }
+    .sh-drop a i { color: var(--sh-muted); width: 1.1rem; text-align: center; }
+    .sh-drop a:hover { background: #f1f6ff; color: var(--sh-blue); }
+    .sh-drop a:hover i { color: var(--sh-blue); }
+    .sh-drop a.active { background: #e8f0fe; color: var(--sh-blue); font-weight: 600; }
+    .sh-drop a.active i { color: var(--sh-blue); }
+
+    /* Profile dropdown (in blue bar) */
+    .sh-profile { position: relative; }
+    .sh-profile .sh-drop { right: 0; left: auto; top: calc(100% + 6px); border-top: 1px solid var(--sh-border); border-radius: 4px; color: var(--sh-text); }
+    .sh-profile .sh-drop .who { padding: .6rem 1rem; border-bottom: 1px solid var(--sh-border); font-size: .8rem; color: var(--sh-muted); }
+    .sh-profile .sh-drop .who strong { display: block; color: var(--sh-text); font-size: .95rem; }
+    .sh-profile .sh-drop a.logout { color: #d32f2f; border-top: 1px solid var(--sh-border); margin-top: .25rem; }
+    .sh-profile .sh-drop a.logout i { color: #d32f2f; }
+    .sh-profile.open .sh-drop { display: block; }
+
+    .sh-profile-modal {
+        display: none; position: fixed; inset: 0; z-index: 2000;
+        align-items: center; justify-content: center; padding: 1rem;
+        background: rgba(15, 23, 42, .55);
+    }
+    .sh-profile-modal.open { display: flex; }
+    .sh-profile-modal-card {
+        width: min(100%, 480px); max-height: calc(100vh - 2rem); overflow-y: auto;
+        background: #fff; border-radius: 8px; box-shadow: 0 16px 48px rgba(0,0,0,.24);
+    }
+    .sh-profile-modal-head {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 1rem 1.25rem; border-bottom: 1px solid var(--sh-border);
+    }
+    .sh-profile-modal-close {
+        color: var(--sh-text); background: #f1f3f6; border: 0; border-radius: 4px;
+        width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .sh-profile-modal-close:hover { background: #e2e8f0; color: var(--sh-text); }
+    .sh-profile-modal-body { padding: 1.25rem; }
+    .sh-profile-modal-avatar {
+        width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
+        background: #e8f0fe; color: var(--sh-blue); font-size: 1.4rem; font-weight: 700;
+    }
+    .sh-profile-modal-row { padding: .8rem 0; border-top: 1px solid #f0f0f0; }
+    .sh-profile-modal-label { display: block; color: var(--sh-muted); font-size: .78rem; margin-bottom: .2rem; }
+
+    /* Mobile toggle hidden on desktop */
+    #shToggle { display: none; }
+
+    /* ---------- Desktop: open on hover ---------- */
+    @media (min-width: 992px) {
+        .sh-menu > li:hover > .sh-drop,
+        .sh-menu > li.open > .sh-drop { display: block; }
+        .sh-menu > li:hover > a.sh-link .caret { transform: rotate(180deg); }
+    }
+
+    /* ---------- Mobile / tablet: collapsible menu ---------- */
     @media (max-width: 991.98px) {
-        /* Top bar with the toggle button */
-        #mobileBar {
-            display: flex;
-            position: fixed;
-            top: 0; left: 0; right: 0;
-            height: 56px;
-            z-index: 1030;
-        }
-        /* Keeps page content from hiding under the fixed top bar */
-        body { padding-top: 56px; }
+        #shToggle { display: inline-flex; }
+        .sh-top .sh-inner { gap: .5rem; }
+        .sh-search { display: none; }
+        .sh-profile-btn .label, .sh-profile-btn .caret { display: none; }
 
-        /* Sidebar becomes a slide-in drawer */
-        #sidebar {
-            position: fixed !important;
-            top: 0; left: 0;
-            height: 100vh !important;
-            height: 100dvh !important;
-            width: 280px;
-            max-width: 85vw;
-            z-index: 1045;
-            transform: translateX(-100%);
-            visibility: hidden;
-            transition: transform .25s ease, visibility 0s linear .25s;
-        }
-        #sidebar.show {
-            transform: translateX(0);
-            visibility: visible;
-            box-shadow: 0 0 2rem rgba(0, 0, 0, .25);
-            transition: transform .25s ease, visibility 0s;
-        }
-
-        /* Dark overlay behind the drawer */
-        #sidebarBackdrop {
-            display: block;
-            position: fixed;
-            inset: 0;
-            z-index: 1040;
-            background: rgba(0, 0, 0, .45);
-            opacity: 0;
-            visibility: hidden;
-            transition: opacity .25s ease, visibility 0s linear .25s;
-        }
-        #sidebarBackdrop.show {
-            opacity: 1;
-            visibility: visible;
-            transition: opacity .25s ease, visibility 0s;
-        }
-
-        #sidebarClose { display: inline-flex; }
-        body.sidebar-open { overflow: hidden; }
+        .sh-nav { display: none; max-height: calc(100vh - 56px); max-height: calc(100dvh - 56px); overflow-y: auto; }
+        .sh-nav.show { display: block; }
+        .sh-nav .sh-inner { padding: 0; }
+        .sh-menu { flex-direction: column; }
+        .sh-menu > li { border-bottom: 1px solid #f0f0f0; }
+        .sh-menu > li > a.sh-link { height: 48px; border-bottom: 0; border-left: 3px solid transparent; justify-content: space-between; }
+        .sh-menu > li.active > a.sh-link { border-left-color: var(--sh-blue); background: #f5f9ff; }
+        .sh-menu > li.open > a.sh-link .caret { transform: rotate(180deg); }
+        .sh-drop { position: static; box-shadow: none; border: 0; background: #fafafa; padding: 0; }
+        .sh-menu > li.open > .sh-drop { display: block; }
+        .sh-drop a { padding-left: 1.75rem; }
+        .sh-mobile-search { display: block !important; padding: .75rem 1rem; border-bottom: 1px solid #f0f0f0; }
+        .sh-mobile-search input { width: 100%; height: 38px; border: 1px solid var(--sh-border); border-radius: 2px; padding: 0 .75rem; }
     }
-
-    @media (prefers-reduced-motion: reduce) {
-        #sidebar, #sidebarBackdrop { transition: none !important; }
-    }
+    .sh-mobile-search { display: none; }
 </style>
 
-<!-- MOBILE TOP BAR (visible below lg only) -->
-<header id="mobileBar" class="align-items-center gap-3 px-3 bg-white border-bottom">
-    <button type="button" id="sidebarToggle"
-            class="btn btn-outline-secondary border-0 fs-4 p-1 lh-1"
-            aria-label="Open navigation menu"
-            aria-controls="sidebar"
-            aria-expanded="false">
-        <i class="bi bi-list" aria-hidden="true"></i>
-    </button>
-    <a href="/admin/dashboard" class="d-flex align-items-center gap-2 text-decoration-none text-dark">
-        <i class="bi bi-shield-lock-fill fs-4 text-primary" aria-hidden="true"></i>
-        <span class="fs-5 fw-bold">MyZone</span>
-    </a>
-</header>
+<header id="sellerHeader">
 
-<!-- Overlay -->
-<div id="sidebarBackdrop" aria-hidden="true"></div>
-
-<!-- SUPER ADMIN SIDEBAR -->
-<aside id="sidebar"
-       class="d-flex flex-column flex-shrink-0 bg-white border-end position-sticky top-0 vh-100 align-self-start">
-
-    <!-- Brand -->
-    <div class="p-3 border-bottom">
-        <div class="d-flex align-items-center justify-content-between">
-            <a href="/admin/dashboard"
-               class="d-flex align-items-center gap-2 text-decoration-none text-dark">
-                <i class="bi bi-shield-lock-fill fs-3 text-primary" aria-hidden="true"></i>
-                <span class="fs-5 fw-bold">MyZone</span>
-            </a>
-            <button type="button" id="sidebarClose"
-                    class="btn btn-outline-secondary border-0 p-1 lh-1 fs-5"
-                    aria-label="Close navigation menu">
-                <i class="bi bi-x-lg" aria-hidden="true"></i>
+    <!-- TOP BLUE BAR -->
+    <div class="sh-top">
+        <div class="sh-inner">
+            <button type="button" id="shToggle" class="sh-icon-btn" aria-label="Toggle navigation menu"
+                    aria-controls="shNav" aria-expanded="false">
+                <i class="bi bi-list fs-3" aria-hidden="true"></i>
             </button>
+
+            <a href="/admin/dashboard" class="sh-brand" aria-label="MyZone Admin home">
+                <span class="name">MyZone</span>
+                <span class="sub">Super Admin <b>Console</b></span>
+            </a>
+
+            <form class="sh-search" action="/superadmin/search" method="get" role="search">
+                <input type="search" name="q" placeholder="Search orders, products, sellers, customers..." aria-label="Search">
+                <button type="submit" aria-label="Search"><i class="bi bi-search"></i></button>
+            </form>
+
+            <div class="sh-actions">
+                <a href="/superadmin/notifications" class="sh-icon-btn" aria-label="Notifications" title="Notifications">
+                    <i class="bi bi-bell" aria-hidden="true"></i>
+                </a>
+                <a href="/superadmin/help" class="sh-icon-btn d-none d-sm-inline-flex" aria-label="Support Center" title="Support Center">
+                    <i class="bi bi-question-circle" aria-hidden="true"></i>
+                </a>
+
+                <div class="sh-profile" id="shProfile">
+                    <button type="button" class="sh-icon-btn sh-profile-btn" id="shProfileBtn"
+                            aria-haspopup="true" aria-expanded="false">
+                        <span class="sh-avatar" aria-hidden="true"><%= adminInitial %></span>
+                        <span class="label d-none d-md-inline"><%= adminName %></span>
+                        <i class="bi bi-chevron-down caret" style="font-size:.7rem" aria-hidden="true"></i>
+                    </button>
+                    <div class="sh-drop" role="menu">
+                        <div class="who"><strong><%= adminName %></strong><%= adminEmail || 'Super Admin' %></div>
+                        <% accountItems.forEach(function (item) { %>
+                            <a href="<%= item.href %>" role="menuitem"
+                               data-profile-modal-open="<%= item.key === 'profile' ? 'true' : 'false' %>"
+                               class="<%= item.key === active ? 'active' : '' %>">
+                                <i class="bi <%= item.icon %>" aria-hidden="true"></i><%= item.label %>
+                            </a>
+                        <% }) %>
+                        <a href="/admin/logout" class="logout" role="menuitem">
+                            <i class="bi bi-box-arrow-left" aria-hidden="true"></i>Sign Out
+                        </a>
+                    </div>
+                </div>
+            </div>
         </div>
-        <small class="text-secondary">Super Admin Console</small>
     </div>
 
-    <!-- Navigation -->
-    <nav class="flex-grow-1 overflow-auto p-3" aria-label="Super admin navigation">
+    <!-- WHITE MENU STRIP -->
+    <nav class="sh-nav" id="shNav" aria-label="Super admin navigation">
+        <div class="sh-inner">
+            <form class="sh-mobile-search" action="/superadmin/search" method="get" role="search">
+                <input type="search" name="q" placeholder="Search..." aria-label="Search">
+            </form>
 
-        <% menu.forEach(function (section, i) { %>
-
-            <small class="d-block text-uppercase text-secondary fw-bold mb-2"><%= section.title %></small>
-
-            <ul class="nav nav-pills flex-column gap-1 <%= i < menu.length - 1 ? 'mb-4' : '' %>">
-                <% section.items.forEach(function (item) { %>
-                    <% const isActive = item.key === active; %>
-                    <li class="nav-item">
-                        <a href="<%= item.href %>"
-                           class="nav-link rounded-2 <%= isActive ? 'active bg-primary text-white shadow-sm' : 'text-dark' %>"
-                           <%- isActive ? 'aria-current="page"' : '' %>>
-                            <i class="bi <%= item.icon %> me-2 <%= isActive ? 'text-white' : 'text-secondary' %>" aria-hidden="true"></i><%= item.label %>
+            <ul class="sh-menu">
+                <% menu.forEach(function (section) { %>
+                    <% const sectionActive = section.items.some(function (it) { return it.key === active; }); %>
+                    <li class="<%= sectionActive ? 'active' : '' %>">
+                        <a class="sh-link" tabindex="0" role="button" aria-haspopup="true" aria-expanded="false">
+                            <span><i class="bi <%= section.icon %> me-2 d-lg-none" aria-hidden="true"></i><%= section.title %></span>
+                            <i class="bi bi-chevron-down caret" aria-hidden="true"></i>
                         </a>
+                        <div class="sh-drop" role="menu">
+                            <% section.items.forEach(function (item) { %>
+                                <a href="<%= item.href %>" role="menuitem"
+                                   class="<%= item.key === active ? 'active' : '' %>"
+                                   <%- item.key === active ? 'aria-current="page"' : '' %>>
+                                    <i class="bi <%= item.icon %>" aria-hidden="true"></i><%= item.label %>
+                                </a>
+                            <% }) %>
+                        </div>
                     </li>
                 <% }) %>
             </ul>
-
-        <% }) %>
-
+        </div>
     </nav>
+</header>
 
-    <!-- Logout -->
-    <div class="p-3 border-top">
-        <a href="/admin/logout" class="nav-link d-flex align-items-center text-danger px-0">
-            <i class="bi bi-box-arrow-left me-2" aria-hidden="true"></i>Sign Out
-        </a>
-    </div>
-
-</aside>
+<div class="sh-profile-modal" id="adminProfileModal" aria-hidden="true">
+    <section class="sh-profile-modal-card" role="dialog" aria-modal="true" aria-labelledby="adminProfileTitle" tabindex="-1">
+        <div class="sh-profile-modal-head">
+            <h2 class="h5 mb-0" id="adminProfileTitle">Administrator profile</h2>
+            <button type="button" class="sh-profile-modal-close" data-profile-modal-close aria-label="Close profile">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="sh-profile-modal-body">
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <div class="sh-profile-modal-avatar" aria-hidden="true"><%= adminInitial %></div>
+                <div>
+                    <h3 class="h5 mb-1"><%= adminName %></h3>
+                    <span class="badge bg-<%= admin.isActive === 'blocked' ? 'secondary' : 'success' %>"><%= admin.isActive || 'active' %></span>
+                </div>
+            </div>
+            <div class="sh-profile-modal-row">
+                <span class="sh-profile-modal-label">Email</span>
+                <span class="text-break"><%= adminEmail || 'Not provided' %></span>
+            </div>
+            <div class="sh-profile-modal-row">
+                <span class="sh-profile-modal-label">Account type</span>
+                <span>Super Admin</span>
+            </div>
+            <% if (admin.createdAt) { %>
+                <div class="sh-profile-modal-row">
+                    <span class="sh-profile-modal-label">Member since</span>
+                    <span><%= new Date(admin.createdAt).toLocaleDateString() %></span>
+                </div>
+            <% } %>
+        </div>
+    </section>
+</div>
 
 <script>
 (function () {
-    var sidebar  = document.getElementById('sidebar');
-    var backdrop = document.getElementById('sidebarBackdrop');
-    var toggle   = document.getElementById('sidebarToggle');
-    var closeBtn = document.getElementById('sidebarClose');
-    var nav      = sidebar.querySelector('nav');
-    if (!sidebar || !backdrop || !toggle) return;
+    var nav     = document.getElementById('shNav');
+    var toggle  = document.getElementById('shToggle');
+    var profile = document.getElementById('shProfile');
+    var pBtn    = document.getElementById('shProfileBtn');
+    var profileModal = document.getElementById('adminProfileModal');
+    var profileReturnFocus = null;
+    if (!nav || !toggle) return;
 
-    /* ----- Drawer open / close (mobile) ----- */
-    function setOpen(open) {
-        sidebar.classList.toggle('show', open);
-        backdrop.classList.toggle('show', open);
-        document.body.classList.toggle('sidebar-open', open);
-        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-        toggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
-        if (open && closeBtn) { closeBtn.focus(); } else if (!open) { toggle.focus({ preventScroll: true }); }
+    var isDesktop = function () { return window.matchMedia('(min-width: 992px)').matches; };
+    var items = Array.prototype.slice.call(nav.querySelectorAll('.sh-menu > li'));
+
+    function closeAll(except) {
+        items.forEach(function (li) {
+            if (li !== except) {
+                li.classList.remove('open');
+                li.querySelector('.sh-link').setAttribute('aria-expanded', 'false');
+            }
+        });
+    }
+    function closeProfile() {
+        profile.classList.remove('open');
+        pBtn.setAttribute('aria-expanded', 'false');
+    }
+    function closeProfileModal() {
+        if (!profileModal.classList.contains('open')) return;
+        profileModal.classList.remove('open');
+        profileModal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        if (profileReturnFocus) profileReturnFocus.focus();
     }
 
+    /* Mobile drawer open / close */
     toggle.addEventListener('click', function () {
-        setOpen(!sidebar.classList.contains('show'));
+        var open = !nav.classList.contains('show');
+        nav.classList.toggle('show', open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggle.querySelector('i').className = open ? 'bi bi-x-lg fs-4' : 'bi bi-list fs-3';
     });
-    if (closeBtn) closeBtn.addEventListener('click', function () { setOpen(false); });
-    backdrop.addEventListener('click', function () { setOpen(false); });
 
-    // Close when a menu link is tapped
-    sidebar.querySelectorAll('a.nav-link').forEach(function (a) {
-        a.addEventListener('click', function () {
-            if (sidebar.classList.contains('show')) {
-                sidebar.classList.remove('show');
-                backdrop.classList.remove('show');
-                document.body.classList.remove('sidebar-open');
-            }
+    /* Click / tap / keyboard toggles a section (needed on touch + mobile) */
+    items.forEach(function (li) {
+        var link = li.querySelector('.sh-link');
+        function toggleItem() {
+            var willOpen = !li.classList.contains('open');
+            closeAll(li);
+            closeProfile();
+            li.classList.toggle('open', willOpen);
+            link.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        }
+        link.addEventListener('click', toggleItem);
+        link.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleItem(); }
         });
     });
 
-    // Esc closes the drawer
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && sidebar.classList.contains('show')) setOpen(false);
+    /* Profile dropdown */
+    pBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = !profile.classList.contains('open');
+        closeAll();
+        profile.classList.toggle('open', willOpen);
+        pBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
     });
 
-    // Reset state when the screen grows to desktop size
+    document.querySelectorAll('[data-profile-modal-open="true"]').forEach(function (trigger) {
+        trigger.addEventListener('click', function (e) {
+            e.preventDefault();
+            profileReturnFocus = pBtn;
+            closeProfile();
+            profileModal.classList.add('open');
+            profileModal.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+            profileModal.querySelector('[data-profile-modal-close]').focus();
+        });
+    });
+    profileModal.querySelectorAll('[data-profile-modal-close]').forEach(function (button) {
+        button.addEventListener('click', closeProfileModal);
+    });
+    profileModal.addEventListener('click', function (e) {
+        if (e.target === profileModal) closeProfileModal();
+    });
+
+    /* Click outside closes dropdowns */
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('#shNav')) closeAll();
+        if (!e.target.closest('#shProfile')) closeProfile();
+    });
+
+    /* Esc closes everything */
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            closeAll();
+            closeProfile();
+            closeProfileModal();
+        }
+        if (e.key === 'Tab' && profileModal.classList.contains('open')) {
+            var focusable = Array.prototype.slice.call(profileModal.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'));
+            if (focusable.length === 0) return;
+            var first = focusable[0];
+            var last = focusable[focusable.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        }
+    });
+
+    /* Reset mobile state when growing to desktop */
     window.matchMedia('(min-width: 992px)').addEventListener('change', function (e) {
         if (e.matches) {
-            sidebar.classList.remove('show');
-            backdrop.classList.remove('show');
-            document.body.classList.remove('sidebar-open');
+            nav.classList.remove('show');
             toggle.setAttribute('aria-expanded', 'false');
+            toggle.querySelector('i').className = 'bi bi-list fs-3';
+            closeAll();
         }
     });
 
-    /* ----- Fallback: highlight current page if the server didn't ----- */
-    if (!nav || nav.querySelector('.nav-link.active')) return;
-
+    /* Fallback: highlight current page if the server didn't */
+    if (nav.querySelector('.sh-drop a.active')) return;
     var path = location.pathname.replace(/\/+$/, '');
     var best = null, bestLen = 0;
-
-    nav.querySelectorAll('a.nav-link').forEach(function (a) {
+    nav.querySelectorAll('.sh-drop a').forEach(function (a) {
         var href = (a.getAttribute('href') || '').replace(/\/+$/, '');
         if ((path === href || path.indexOf(href + '/') === 0) && href.length > bestLen) {
-            best = a;
-            bestLen = href.length;
+            best = a; bestLen = href.length;
         }
     });
-
     if (best) {
-        best.classList.remove('text-dark');
-        best.classList.add('active', 'bg-primary', 'text-white', 'shadow-sm');
+        best.classList.add('active');
         best.setAttribute('aria-current', 'page');
-        var icon = best.querySelector('i');
-        if (icon) {
-            icon.classList.remove('text-secondary');
-            icon.classList.add('text-white');
-        }
-        // Scroll the highlighted item into view inside the menu
-        best.scrollIntoView({ block: 'nearest' });
+        var li = best.closest('.sh-menu > li');
+        if (li) li.classList.add('active');
     }
 })();
 </script>

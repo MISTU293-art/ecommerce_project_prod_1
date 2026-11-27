@@ -75,7 +75,8 @@ const ProductSchema = new mongoose.Schema(
     // ---------- Images ----------
     main_image: {
       type: String,
-      required: true, // ImageKit URL
+      required: true,
+      default:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ7QK9b6W5FjBrp3evz6kwZS6FKiwkq4SRSFlkNWdPzNpwOfAniHL4wTcLl&s=10" // ImageKit URL
     },
     main_image_id: {
       type: String, // ImageKit fileId, needed to delete the image later

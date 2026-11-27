@@ -2,37 +2,37 @@ import { AdminModel } from "../models/admin.model.js";
 import jwt from "jsonwebtoken";
 
 async function isLoggedIn(req, res, next) {
-    try {
-        // Get token from cookies
-        const token = req.cookies?.accessToken;
+    const token = req.cookies?.accessToken;
+    if (!token) {
+        return res.redirect("/admin/login");
+    }
 
-        if (!token) {
+    let decoded;
+    try {
+        decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+    } catch (error) {
+        if (error instanceof jwt.JsonWebTokenError) {
+            res.clearCookie("accessToken", { path: "/" });
             return res.redirect("/admin/login");
         }
+        return next(error);
+    }
 
-        // Verify JWT
-        const decoded = jwt.verify(
-            token,
-            process.env.ACCESS_TOKEN_SECRET
-        );
-
-        // Find admin using decoded ID
+    try {
         const user = await AdminModel.findById(decoded._id)
             .select("-password -accessToken -refreshToken");
 
-        if (!user) {
+        if (!user || user.isActive !== "active") {
+            res.clearCookie("accessToken", { path: "/" });
             return res.redirect("/admin/login");
         }
 
-        // Attach authenticated user
         req.user = user;
-
-        // Continue
+        res.locals.admin = user;
+        res.locals.User = user;
         return next();
-
     } catch (error) {
-        console.error("Authentication Error:", error.message);
-        return res.redirect("/admin/login");
+        return next(error);
     }
 }
 

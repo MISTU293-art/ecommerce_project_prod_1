@@ -9,221 +9,246 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-rbsA2VBKQhggwzxH7pPCaAqO46MgnOM80zW1RWuH61DGLwZJEdK2Kadq2F9CUG65" crossorigin="anonymous">
     <style>
-        /* lets the main area shrink properly next to the sidebar */
-        .main-content { min-width: 0; }
+        body { background: #f1f3f6; }
         #mainPreview img { max-height: 120px; width: auto; }
+
+        /* Flipkart-style section cards */
+        .form-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+        .form-section legend {
+            float: none; width: auto; margin: 0 0 1rem; padding: 0 0 .75rem;
+            font-size: 1.05rem; font-weight: 600; color: #212121;
+            border-bottom: 1px solid #f0f0f0; width: 100%;
+        }
+        .btn-primary { background: #2874f0; border-color: #2874f0; }
+        .btn-primary:hover { background: #1c5fd0; border-color: #1c5fd0; }
+        .form-control:focus, .form-select:focus { border-color: #2874f0; box-shadow: 0 0 0 .2rem rgba(40,116,240,.18); }
+
+        /* Sticky action bar so Save is always reachable */
+        .action-bar {
+            position: sticky; bottom: 0; z-index: 1020;
+            background: #fff; border-top: 1px solid #e0e0e0;
+            padding: .75rem 1rem; margin: 0 -.75rem; 
+        }
+        @media (min-width: 768px) { .action-bar { margin: 0; border: 1px solid #e0e0e0; border-radius: 4px; } }
     </style>
 </head>
 
-<body class="bg-light">
-    <!-- Main Layout -->
-    <div class="d-flex min-vh-100">
+<body>
 
-        <!-- Sidebar -->
-        <%- include('./sidebar.ejs') %>
+    <!-- Header navigation (replaces the sidebar) -->
+    <%- include('./sidebar.ejs') %>
 
-        <!-- Main Content -->
-        <main class="main-content flex-grow-1 p-3 p-md-4">
+    <!-- Page content: full width under the header, centered with a max width -->
+    <main class="container-xl py-3 py-md-4">
 
-            <!-- Header -->
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-                <div>
-                    <h3 class="fw-bold mb-1">Add Product</h3>
-                    <p class="text-secondary mb-0">Add all product details below</p>
+        <!-- Page title -->
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb small mb-1">
+                <li class="breadcrumb-item"><a href="/admin/dashboard" class="text-decoration-none">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="/product/products" class="text-decoration-none">Products</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Add Product</li>
+            </ol>
+        </nav>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <h3 class="fw-bold mb-1">Add Product</h3>
+                <p class="text-secondary mb-0">Add all product details below</p>
+            </div>
+            <a href="/product/products" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left"></i> Back to products
+            </a>
+        </div>
+
+        <!-- Alerts (safe if error/success are not passed from the route) -->
+        <% if (typeof error !== 'undefined' && error) { %>
+            <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+                <i class="bi bi-exclamation-triangle"></i>
+                <div><%= error %></div>
+            </div>
+        <% } else if (typeof success !== 'undefined' && success) { %>
+            <div class="alert alert-success d-flex align-items-center gap-2" role="alert">
+                <i class="bi bi-check-lg"></i>
+                <div><%= success %></div>
+            </div>
+        <% } %>
+
+        <!-- enctype is required for image upload -->
+        <form action="/product/add" method="post" enctype="multipart/form-data" id="productForm">
+
+            <!-- 1. Basic details -->
+            <fieldset class="form-section p-3 p-md-4 mb-3">
+                <legend>Product Basic Details</legend>
+
+                <div class="mb-3">
+                    <label for="name" class="form-label">Name</label>
+                    <input type="text" name="name" id="name" required class="form-control">
                 </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="brand" class="form-label">Brand</label>
+                        <input type="text" name="brand" id="brand" class="form-control">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="sku" class="form-label">SKU / Product Code</label>
+                        <input type="text" name="sku" id="sku" class="form-control">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="category" class="form-label">Category</label>
+                    <select name="category" id="category" class="form-select" required>
+                        <option value="" selected disabled>Select category</option>
+                        <option value="electronic">Electronics</option>
+                        <option value="household">House Hold</option>
+                        <option value="kitchen">Kitchen</option>
+                        <option value="kids">Kids</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="short_description" class="form-label">Short Description</label>
+                    <input type="text" name="short_description" id="short_description" maxlength="160"
+                        class="form-control">
+                    <div class="form-text"><span id="shortCount">0</span>/160 characters</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="description" class="form-label">Full Description</label>
+                    <textarea name="description" id="description" rows="4" class="form-control"></textarea>
+                </div>
+
+                <div class="mb-0">
+                    <label for="tags" class="form-label">Tags (comma separated)</label>
+                    <input type="text" name="tags" id="tags" class="form-control"
+                        placeholder="e.g. mixer, grinder, 750w">
+                </div>
+            </fieldset>
+
+            <!-- 2. Price & stock -->
+            <fieldset class="form-section p-3 p-md-4 mb-3">
+                <legend>Price &amp; Stock</legend>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label for="mrp" class="form-label">MRP</label>
+                        <input type="number" min="0" step="0.01" name="mrp" id="mrp" class="form-control">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="price" class="form-label">Selling Price</label>
+                        <input type="number" min="0" step="0.01" name="price" id="price" required
+                            class="form-control">
+                        <div class="invalid-feedback">Selling price cannot be higher than MRP.</div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="discount" class="form-label">Discount (%)</label>
+                        <!-- display only, intentionally has no name so it is not submitted -->
+                        <input type="number" id="discount" class="form-control" readonly tabindex="-1">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3 mb-md-0">
+                        <label for="stock" class="form-label">Stock Quantity</label>
+                        <input type="number" min="0" name="stock" id="stock" class="form-control">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="unit" class="form-label">Unit</label>
+                        <select name="unit" id="unit" class="form-select">
+                            <option value="piece">Piece</option>
+                            <option value="kg">Kg</option>
+                            <option value="litre">Litre</option>
+                            <option value="pack">Pack</option>
+                        </select>
+                    </div>
+                </div>
+            </fieldset>
+
+            <!-- 3. Images -->
+            <fieldset class="form-section p-3 p-md-4 mb-3">
+                <legend>Product Images</legend>
+                <div>
+                    <label for="main_image" class="form-label">Main Image</label>
+                    <input type="file" name="main_image" id="main_image" accept="image/*"
+                        class="form-control" required>
+                    <div id="mainPreview" class="mt-2"></div>
+                </div>
+            </fieldset>
+
+            <!-- 4. Extra details -->
+            <fieldset class="form-section p-3 p-md-4 mb-3">
+                <legend>Product Extra Details</legend>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="seller_name" class="form-label">Seller Name</label>
+                        <input type="text" name="seller_name" id="seller_name" class="form-control">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="gst_no" class="form-label">GST (Optional)</label>
+                        <input type="text" name="gst_no" id="gst_no" class="form-control">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3 mb-md-0">
+                        <label for="weight" class="form-label">Weight (kg)</label>
+                        <input type="number" min="0" step="0.01" name="weight" id="weight"
+                            class="form-control">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="warranty_months" class="form-label">Warranty (months)</label>
+                        <input type="number" min="0" name="warranty_months" id="warranty_months"
+                            class="form-control">
+                    </div>
+                </div>
+            </fieldset>
+
+            <!-- 5. Refund -->
+            <fieldset class="form-section p-3 p-md-4 mb-3">
+                <legend>Refund &amp; Return</legend>
+                <div class="mb-3">
+                    <label for="refund_exists" class="form-label">Refund Exists</label>
+                    <select name="refund_exists" id="refund_exists" class="form-select">
+                        <option value="yes">Yes</option>
+                        <option value="no">No</option>
+                    </select>
+                </div>
+                <div id="refundExtra">
+                    <div class="mb-3">
+                        <label for="refund_days" class="form-label">Refund Window (days)</label>
+                        <input type="number" min="1" name="refund_days" id="refund_days" value="7"
+                            class="form-control">
+                    </div>
+                    <div>
+                        <label for="refund_policy" class="form-label">Refund Policy Note</label>
+                        <textarea name="refund_policy" id="refund_policy" rows="2"
+                            class="form-control"></textarea>
+                    </div>
+                </div>
+            </fieldset>
+
+            <!-- 6. Status -->
+            <fieldset class="form-section p-3 p-md-4 mb-3">
+                <legend>Listing Status</legend>
+                <div class="mb-3">
+                    <label for="status" class="form-label">Status</label>
+                    <select name="status" id="status" class="form-select">
+                        <option value="active">Active (visible on site)</option>
+                        <option value="draft">Draft (hidden)</option>
+                    </select>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="is_featured" id="is_featured">
+                    <label class="form-check-label" for="is_featured">Featured product</label>
+                </div>
+            </fieldset>
+
+            <!-- Sticky action bar -->
+            <div class="action-bar d-flex gap-2 justify-content-end mb-4">
+                <button type="reset" class="btn btn-outline-secondary">Reset</button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Add Product
+                </button>
             </div>
-
-            <div class="container-fluid px-0">
-
-                <!-- Alerts (safe if error/success are not passed from the route) -->
-                <% if (typeof error !== 'undefined' && error) { %>
-                    <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
-                        <i class="bi bi-exclamation-triangle"></i>
-                        <div><%= error %></div>
-                    </div>
-                <% } else if (typeof success !== 'undefined' && success) { %>
-                    <div class="alert alert-success d-flex align-items-center gap-2" role="alert">
-                        <i class="bi bi-check-lg"></i>
-                        <div><%= success %></div>
-                    </div>
-                <% } %>
-
-                <!-- enctype is required for image upload -->
-                <form action="/product/add" method="post" enctype="multipart/form-data" id="productForm">
-
-                    <!-- 1. Basic details -->
-                    <fieldset class="card card-body mb-4">
-                        <legend class="fs-5 fw-semibold">Product Basic Details</legend>
-
-                        <div class="mb-3">
-                            <label for="name" class="form-label">Name</label>
-                            <input type="text" name="name" id="name" required class="form-control">
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="brand" class="form-label">Brand</label>
-                                <input type="text" name="brand" id="brand" class="form-control">
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="sku" class="form-label">SKU / Product Code</label>
-                                <input type="text" name="sku" id="sku" class="form-control">
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="category" class="form-label">Category</label>
-                            <select name="category" id="category" class="form-select" required>
-                                <option value="" selected disabled>Select category</option>
-                                <option value="electronic">Electronics</option>
-                                <option value="household">House Hold</option>
-                                <option value="kitchen">Kitchen</option>
-                                <option value="kids">Kids</option>
-                            </select>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="short_description" class="form-label">Short Description</label>
-                            <input type="text" name="short_description" id="short_description" maxlength="160"
-                                class="form-control">
-                            <div class="form-text"><span id="shortCount">0</span>/160 characters</div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="description" class="form-label">Full Description</label>
-                            <textarea name="description" id="description" rows="4" class="form-control"></textarea>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="tags" class="form-label">Tags (comma separated)</label>
-                            <input type="text" name="tags" id="tags" class="form-control"
-                                placeholder="e.g. mixer, grinder, 750w">
-                        </div>
-                    </fieldset>
-
-                    <!-- 2. Price & stock -->
-                    <fieldset class="card card-body mb-4">
-                        <legend class="fs-5 fw-semibold">Price &amp; Stock</legend>
-                        <div class="row">
-                            <div class="col-md-4 mb-3">
-                                <label for="mrp" class="form-label">MRP</label>
-                                <input type="number" min="0" step="0.01" name="mrp" id="mrp" class="form-control">
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <label for="price" class="form-label">Selling Price</label>
-                                <input type="number" min="0" step="0.01" name="price" id="price" required
-                                    class="form-control">
-                                <div class="invalid-feedback">Selling price cannot be higher than MRP.</div>
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <label for="discount" class="form-label">Discount (%)</label>
-                                <!-- display only, intentionally has no name so it is not submitted -->
-                                <input type="number" id="discount" class="form-control" readonly tabindex="-1">
-                            </div>
-                        </div>
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="stock" class="form-label">Stock Quantity</label>
-                                <input type="number" min="0" name="stock" id="stock" class="form-control">
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="unit" class="form-label">Unit</label>
-                                <select name="unit" id="unit" class="form-select">
-                                    <option value="piece">Piece</option>
-                                    <option value="kg">Kg</option>
-                                    <option value="litre">Litre</option>
-                                    <option value="pack">Pack</option>
-                                </select>
-                            </div>
-                        </div>
-                    </fieldset>
-
-                    <!-- 3. Images -->
-                    <fieldset class="card card-body mb-4">
-                        <legend class="fs-5 fw-semibold">Product Images</legend>
-                        <div class="mb-3">
-                            <label for="main_image" class="form-label">Main Image</label>
-                            <input type="file" name="main_image" id="main_image" accept="image/*"
-                                class="form-control" required>
-                            <div id="mainPreview" class="mt-2"></div>
-                        </div>
-                    </fieldset>
-
-                    <!-- 4. Extra details -->
-                    <fieldset class="card card-body mb-4">
-                        <legend class="fs-5 fw-semibold">Product Extra Details</legend>
-                        <div class="mb-3">
-                            <label for="seller_name" class="form-label">Seller Name</label>
-                            <input type="text" name="seller_name" id="seller_name" class="form-control">
-                        </div>
-                        <div class="mb-3">
-                            <label for="gst_no" class="form-label">GST (Optional)</label>
-                            <input type="text" name="gst_no" id="gst_no" class="form-control">
-                        </div>
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="weight" class="form-label">Weight (kg)</label>
-                                <input type="number" min="0" step="0.01" name="weight" id="weight"
-                                    class="form-control">
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="warranty_months" class="form-label">Warranty (months)</label>
-                                <input type="number" min="0" name="warranty_months" id="warranty_months"
-                                    class="form-control">
-                            </div>
-                        </div>
-                    </fieldset>
-
-                    <!-- 5. Refund -->
-                    <fieldset class="card card-body mb-4">
-                        <legend class="fs-5 fw-semibold">Refund &amp; Return</legend>
-                        <div class="mb-3">
-                            <label for="refund_exists" class="form-label">Refund Exists</label>
-                            <select name="refund_exists" id="refund_exists" class="form-select">
-                                <option value="yes">Yes</option>
-                                <option value="no">No</option>
-                            </select>
-                        </div>
-                        <div id="refundExtra">
-                            <div class="mb-3">
-                                <label for="refund_days" class="form-label">Refund Window (days)</label>
-                                <input type="number" min="1" name="refund_days" id="refund_days" value="7"
-                                    class="form-control">
-                            </div>
-                            <div class="mb-3">
-                                <label for="refund_policy" class="form-label">Refund Policy Note</label>
-                                <textarea name="refund_policy" id="refund_policy" rows="2"
-                                    class="form-control"></textarea>
-                            </div>
-                        </div>
-                    </fieldset>
-
-                    <!-- 6. Status -->
-                    <fieldset class="card card-body mb-4">
-                        <legend class="fs-5 fw-semibold">Listing Status</legend>
-                        <div class="mb-3">
-                            <label for="status" class="form-label">Status</label>
-                            <select name="status" id="status" class="form-select">
-                                <option value="active">Active (visible on site)</option>
-                                <option value="draft">Draft (hidden)</option>
-                            </select>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" name="is_featured" id="is_featured">
-                            <label class="form-check-label" for="is_featured">Featured product</label>
-                        </div>
-                    </fieldset>
-
-                    <div class="d-flex gap-2 mb-5">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-plus-circle"></i> Add Product
-                        </button>
-                        <button type="reset" class="btn btn-secondary">Reset</button>
-                    </div>
-                </form>
-            </div>
-        </main>
-    </div>
+        </form>
+    </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-kenU1KFdBIe4zVF0s0G1M5b4hcpxyD9F7jL+jjXkk+Q2h455rYXK/7HAuoJl+0I4"

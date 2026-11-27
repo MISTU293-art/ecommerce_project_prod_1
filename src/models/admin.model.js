@@ -8,7 +8,9 @@ const AdminSchema = new mongoose.Schema(
     },
     email: {
       type: String,
-      reuqired: true,
+      required: true,
+      lowercase: true,
+      trim: true,
     },
     password: {
       type: String,

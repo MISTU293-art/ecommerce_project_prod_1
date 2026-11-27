@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Orders | Super Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+      body { background: #f1f3f6; }
+      .orders-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: .35rem; }
+      .order-thumb { width: 52px; height: 52px; object-fit: contain; }
+      .btn-primary { background: #2874f0; border-color: #2874f0; }
+      .btn-primary:hover { background: #1c5fd0; border-color: #1c5fd0; }
+    </style>
+  </head>
+  <body>
+    <%- include('./sidebar.ejs') %>
+    <main class="container-xl py-3 py-md-4">
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small mb-1">
+          <li class="breadcrumb-item"><a href="/admin/dashboard">Dashboard</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Orders</li>
+        </ol>
+      </nav>
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+          <h1 class="h3 fw-bold mb-1">Orders</h1>
+          <p class="text-secondary mb-0"><%= totalOrders %> total orders</p>
+        </div>
+      </div>
+      <% if (statusMessage) { %>
+        <div class="alert <%= statusMessage === 'Order status updated.' ? 'alert-success' : 'alert-warning' %>" role="status"><%= statusMessage %></div>
+      <% } %>
+
+      <section class="orders-panel overflow-hidden">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-3">#</th>
+                <th>Product</th>
+                <th>Customer</th>
+                <th>Qty</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Update status</th>
+                <th class="pe-3">Placed</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (orders.length > 0) { %>
+                <% orders.forEach((order, index) => { %>
+                  <tr>
+                    <td class="ps-3"><%= (currentPage - 1) * pageSize + index + 1 %></td>
+                    <td>
+                      <div class="d-flex align-items-center gap-2">
+                        <img class="order-thumb border rounded p-1" src="<%= order.displayItems[0]?.productImage || '/public/logo.png' %>" alt="">
+                        <div>
+                          <span class="fw-semibold"><%= order.displayItems[0]?.productName || 'Product unavailable' %></span>
+                          <% if (order.displayItems.length > 1) { %><div class="small text-muted">+ <%= order.displayItems.length - 1 %> more item(s)</div><% } %>
+                          <details class="small mt-1">
+                            <summary>Order details</summary>
+                            <ul class="mb-1 ps-3">
+                              <% order.displayItems.forEach(item => { %>
+                                <li><%= item.productName %> × <%= item.quantity %> — ₹<%= (item.unitPrice * item.quantity).toFixed(2) %></li>
+                              <% }) %>
+                            </ul>
+                            <div><strong>Deliver to:</strong> <%= order.shippingAddress?.fullName || 'Address not available' %></div>
+                            <% if (order.shippingAddress?.line1) { %>
+                              <div><%= order.shippingAddress.line1 %><%= order.shippingAddress.line2 ? `, ${order.shippingAddress.line2}` : '' %>, <%= order.shippingAddress.city %>, <%= order.shippingAddress.state %> <%= order.shippingAddress.postalCode %>, <%= order.shippingAddress.country %></div>
+                              <div>Phone: <%= order.shippingAddress.phone %></div>
+                            <% } %>
+                            <div>Payment: Cash on Delivery (<%= order.paymentStatus || 'pending' %>)</div>
+                          </details>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div><%= order.customer ? order.customer.name : 'Account unavailable' %></div>
+                      <% if (order.customer && order.customer.email) { %>
+                        <small class="text-muted"><%= order.customer.email %></small>
+                      <% } %>
+                    </td>
+                    <td><%= order.displayItems.reduce((sum, item) => sum + item.quantity, 0) %></td>
+                    <td class="text-nowrap">₹<%= order.displayTotal.toFixed(2) %></td>
+                    <td>
+                      <span class="badge bg-<%= order.status === 'pending' ? 'warning text-dark' : ['delivered', 'fulfilled'].includes(order.status) ? 'success' : order.status === 'cancelled' ? 'danger' : 'primary' %>">
+                        <%= order.status %>
+                      </span>
+                    </td>
+                    <td>
+                      <% if (order.nextStatuses.length) { %>
+                        <form action="/admin/management/orders/<%= order._id %>/status" method="POST" class="d-flex gap-1">
+                          <select name="status" class="form-select form-select-sm" aria-label="Change order status" required>
+                            <% order.nextStatuses.forEach(status => { %>
+                              <option value="<%= status %>"><%= status.charAt(0).toUpperCase() + status.slice(1) %></option>
+                            <% }) %>
+                          </select>
+                          <button class="btn btn-primary btn-sm" type="submit">Save</button>
+                        </form>
+                      <% } else { %>
+                        <span class="small text-muted">No further actions</span>
+                      <% } %>
+                    </td>
+                    <td class="pe-3 text-nowrap"><%= new Date(order.createdAt).toLocaleDateString() %></td>
+                  </tr>
+                <% }) %>
+              <% } else { %>
+                <tr>
+                  <td colspan="8" class="text-center text-secondary py-5">
+                    <i class="bi bi-cart fs-2 d-block mb-2"></i>
+                    No orders yet.
+                  </td>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <% if (totalPages > 1) { %>
+        <nav class="mt-4" aria-label="Order pages">
+          <ul class="pagination justify-content-center flex-wrap">
+            <li class="page-item <%= currentPage === 1 ? 'disabled' : '' %>">
+              <a class="page-link" href="/admin/management/orders?page=<%= currentPage - 1 %>">Previous</a>
+            </li>
+            <% pages.forEach(page => { %>
+              <% if (page === null) { %>
+                <li class="page-item disabled" aria-hidden="true"><span class="page-link">…</span></li>
+              <% } else { %>
+                <li class="page-item <%= page === currentPage ? 'active' : '' %>">
+                  <a class="page-link" href="/admin/management/orders?page=<%= page %>" <%= page === currentPage ? 'aria-current="page"' : '' %>><%= page %></a>
+                </li>
+              <% } %>
+            <% }) %>
+            <li class="page-item <%= currentPage === totalPages ? 'disabled' : '' %>">
+              <a class="page-link" href="/admin/management/orders?page=<%= currentPage + 1 %>">Next</a>
+            </li>
+          </ul>
+        </nav>
+      <% } %>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>

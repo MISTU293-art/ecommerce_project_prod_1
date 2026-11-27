@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Homepage Banners | Super Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+      body { background: #f1f3f6; }
+      .banner-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: .35rem; }
+      .banner-preview { width: 100%; height: 130px; object-fit: cover; background: #f8f9fa; }
+      .btn-primary { background: #2874f0; border-color: #2874f0; }
+      .btn-primary:hover { background: #1c5fd0; border-color: #1c5fd0; }
+    </style>
+  </head>
+  <body>
+    <%- include('./sidebar.ejs') %>
+
+    <main class="container-xl py-3 py-md-4">
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small mb-1">
+          <li class="breadcrumb-item"><a href="/admin/dashboard">Dashboard</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Homepage Banners</li>
+        </ol>
+      </nav>
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+          <h1 class="h3 fw-bold mb-1">Homepage Banners</h1>
+          <p class="text-secondary mb-0">Manage the images shown in the storefront carousel.</p>
+        </div>
+        <a href="/" class="btn btn-outline-primary btn-sm">View storefront</a>
+      </div>
+
+      <% if (error) { %>
+        <div class="alert alert-danger" role="alert"><%= error %></div>
+      <% } %>
+      <% if (success) { %>
+        <div class="alert alert-success" role="status"><%= success %></div>
+      <% } %>
+
+      <section class="banner-panel p-3 p-md-4 mb-4">
+        <h2 class="h5 mb-3">Add a banner</h2>
+        <form action="/admin/management/banners" method="POST" enctype="multipart/form-data">
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <label for="title" class="form-label">Banner title</label>
+              <input id="title" name="title" type="text" class="form-control" maxlength="120" value="<%= form.title || '' %>" required>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="altText" class="form-label">Image alt text</label>
+              <input id="altText" name="altText" type="text" class="form-control" maxlength="160" value="<%= form.altText || '' %>">
+            </div>
+            <div class="col-12 col-md-8">
+              <label for="banner_image" class="form-label">Banner image</label>
+              <input id="banner_image" name="banner_image" type="file" class="form-control" accept="image/*" required>
+              <div class="form-text">Use a wide image (recommended 1600 × 450 px), up to 3 MB. Images are stored in ImageKit.</div>
+              <img id="bannerPreview" class="banner-preview rounded mt-2 d-none" alt="Selected banner preview">
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="order" class="form-label">Display order</label>
+              <input id="order" name="order" type="number" class="form-control" min="0" step="1" value="<%= form.order ?? 0 %>">
+              <div class="form-text">Lower numbers appear first.</div>
+            </div>
+            <div class="col-12">
+              <label for="targetUrl" class="form-label">Link destination (optional)</label>
+              <input id="targetUrl" name="targetUrl" type="text" class="form-control" value="<%= form.targetUrl || '' %>" placeholder="/category/electronics or https://example.com">
+              <div class="form-text">Use a local path or an HTTPS URL.</div>
+            </div>
+            <div class="col-12">
+              <div class="form-check">
+                <input id="isActive" name="isActive" type="checkbox" class="form-check-input" <%= form.isActive === undefined || form.isActive ? 'checked' : '' %>>
+                <label for="isActive" class="form-check-label">Show this banner on the homepage</label>
+              </div>
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-primary">
+                <i class="bi bi-cloud-arrow-up me-1"></i>Upload banner
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 mb-0">Existing banners</h2>
+          <span class="text-muted small"><%= banners.length %> total</span>
+        </div>
+        <% if (banners.length > 0) { %>
+          <div class="row g-3">
+            <% banners.forEach(banner => { %>
+              <div class="col-12 col-md-6 col-xl-4">
+                <article class="banner-panel h-100 overflow-hidden">
+                  <img class="banner-preview" src="<%= banner.imageUrl %>" alt="<%= banner.altText || banner.title %>">
+                  <div class="p-3">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                      <div>
+                        <h3 class="h6 mb-1"><%= banner.title %></h3>
+                        <p class="small text-muted mb-2">Order: <%= banner.order %></p>
+                      </div>
+                      <span class="badge <%= banner.isActive ? 'bg-success' : 'bg-secondary' %>">
+                        <%= banner.isActive ? 'Active' : 'Hidden' %>
+                      </span>
+                    </div>
+                    <% if (banner.targetUrl) { %>
+                      <p class="small text-break mb-3"><%= banner.targetUrl %></p>
+                    <% } %>
+                    <form action="/admin/management/banners/<%= banner._id %>/toggle" method="POST">
+                      <button type="submit" class="btn btn-sm <%= banner.isActive ? 'btn-outline-secondary' : 'btn-outline-success' %>">
+                        <%= banner.isActive ? 'Hide banner' : 'Show banner' %>
+                      </button>
+                    </form>
+                  </div>
+                </article>
+              </div>
+            <% }) %>
+          </div>
+        <% } else { %>
+          <div class="banner-panel text-center p-4 p-md-5">
+            <i class="bi bi-images fs-1 text-secondary"></i>
+            <p class="text-secondary mb-0 mt-2">No banners yet. Upload one above to show it on the homepage.</p>
+          </div>
+        <% } %>
+      </section>
+    </main>
+    <script>
+      const bannerInput = document.getElementById("banner_image");
+      const bannerPreview = document.getElementById("bannerPreview");
+      let previewUrl;
+
+      bannerInput.addEventListener("change", () => {
+        if (previewUrl) {
+          URL.revokeObjectURL(previewUrl);
+          previewUrl = undefined;
+        }
+
+        const [file] = bannerInput.files;
+        if (!file || !file.type.startsWith("image/")) {
+          bannerPreview.classList.add("d-none");
+          bannerPreview.removeAttribute("src");
+          return;
+        }
+
+        previewUrl = URL.createObjectURL(file);
+        bannerPreview.src = previewUrl;
+        bannerPreview.classList.remove("d-none");
+      });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><%= product.name %> | myZone</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+      body { background: #f1f3f6; }
+      .product-panel { background: #fff; border: 1px solid #e5e7eb; border-radius: .5rem; }
+      .product-image { width: 100%; max-height: 480px; object-fit: contain; }
+      .product-price { color: #2874f0; }
+      .spec-label { color: #6c757d; min-width: 130px; }
+      @media (max-width: 575.98px) {
+        .product-image { max-height: 300px; }
+        .product-panel { border-radius: 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <%- include('../partials/header.ejs') %>
+
+    <main class="container py-3 py-md-5">
+      <a href="/" class="text-decoration-none small">&larr; Back to products</a>
+
+      <% if (orderError) { %>
+        <div class="alert alert-warning mt-3 mb-0" role="alert">
+          The requested quantity is not available. Please choose a smaller quantity.
+        </div>
+      <% } %>
+
+      <article class="product-panel row g-0 overflow-hidden mt-3">
+        <div class="col-12 col-md-6 p-3 p-md-4 d-flex align-items-center justify-content-center">
+          <img
+            src="<%= product.main_image || '/public/logo.png' %>"
+            alt="<%= product.name %>"
+            class="product-image"
+          >
+        </div>
+
+        <div class="col-12 col-md-6 p-3 p-md-5">
+          <div class="text-muted text-capitalize small mb-2"><%= product.category %></div>
+          <h1 class="h3 fw-semibold"><%= product.name %></h1>
+          <% if (product.brand) { %>
+            <p class="text-muted mb-3">Brand: <%= product.brand %></p>
+          <% } %>
+
+          <div class="d-flex align-items-baseline flex-wrap gap-2 mb-2">
+            <span class="h2 product-price mb-0">₹<%= Number(product.price || 0).toFixed(2) %></span>
+            <% if (product.mrp > product.price) { %>
+              <del class="text-muted">₹<%= Number(product.mrp).toFixed(2) %></del>
+              <span class="text-success fw-semibold"><%= product.discount %>% off</span>
+            <% } %>
+          </div>
+          <p class="small text-muted">Inclusive of all taxes</p>
+
+          <div class="mb-4">
+            <% if (product.stock > 0) { %>
+              <span class="badge bg-success">In stock</span>
+            <% } else { %>
+              <span class="badge bg-secondary">Out of stock</span>
+            <% } %>
+          </div>
+
+          <% if (product.short_description) { %>
+            <p class="mb-3"><%= product.short_description %></p>
+          <% } %>
+          <% if (product.description) { %>
+            <p class="text-secondary"><%= product.description %></p>
+          <% } %>
+
+          <div class="border-top border-bottom py-3 my-4">
+            <div class="d-flex gap-3 mb-2">
+              <span class="spec-label">Category</span>
+              <span class="text-capitalize"><%= product.category %></span>
+            </div>
+            <% if (product.warranty_months) { %>
+              <div class="d-flex gap-3 mb-2">
+                <span class="spec-label">Warranty</span>
+                <span><%= product.warranty_months %> months</span>
+              </div>
+            <% } %>
+            <div class="d-flex gap-3">
+              <span class="spec-label">Returns</span>
+              <span><%= product.refund?.exists ? `${product.refund.days} days` : "Not returnable" %></span>
+            </div>
+          </div>
+
+          <% if (product.stock > 0) { %>
+            <% if (typeof customer !== "undefined" && customer) { %>
+              <form action="/cart/add/<%= product._id %>" method="POST" class="row g-2 mb-2">
+                <div class="col-4 col-sm-3">
+                  <label for="cart-quantity" class="form-label">Quantity</label>
+                  <input id="cart-quantity" name="quantity" type="number" class="form-control" min="1" max="<%= product.stock %>" value="1" required>
+                </div>
+                <div class="col-8 col-sm-9 d-flex align-items-end">
+                  <button type="submit" class="btn btn-outline-primary btn-lg w-100">Add to cart</button>
+                </div>
+              </form>
+              <form action="/checkout" method="GET" class="row g-2">
+                <input type="hidden" name="productId" value="<%= product._id %>">
+                <div class="col-4 col-sm-3">
+                  <label for="order-quantity" class="form-label">Order quantity</label>
+                  <input id="order-quantity" name="quantity" type="number" class="form-control" min="1" max="<%= product.stock %>" value="1" required>
+                </div>
+                <div class="col-8 col-sm-9 d-flex align-items-end">
+                  <button type="submit" class="btn btn-primary btn-lg w-100">Proceed to checkout</button>
+                </div>
+              </form>
+            <% } else { %>
+              <a href="/login?redirect=%2Fcheckout%3FproductId%3D<%= product._id %>%26quantity%3D1" class="btn btn-primary btn-lg w-100">
+                Log in to order
+              </a>
+              <p class="small text-muted text-center mt-2 mb-0">You can view products without an account. Sign in is required to order.</p>
+            <% } %>
+          <% } else { %>
+            <button type="button" class="btn btn-secondary btn-lg w-100" disabled>Currently unavailable</button>
+          <% } %>
+        </div>
+      </article>
+    </main>
+
+    <%- include('../partials/footer.ejs') %>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>
