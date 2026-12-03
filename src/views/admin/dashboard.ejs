@@ -97,6 +97,48 @@
                 </a>
             </div>
 
+            <div class="col-6 col-xl-3">
+                <a href="/admin/management/refunds" class="stat-card p-3">
+                    <span class="stat-icon bg-info bg-opacity-10 text-info"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></span>
+                    <p class="text-secondary mb-1 mt-3 small">Pending Refunds</p>
+                    <h3 class="fw-bold mb-0 fs-4"><%= metrics.pendingRefundCount %></h3>
+                </a>
+            </div>
+
+            <div class="col-6 col-xl-3">
+                <a href="/admin/management/transactions" class="stat-card p-3">
+                    <span class="stat-icon bg-secondary bg-opacity-10 text-secondary"><i class="bi bi-arrow-left-right" aria-hidden="true"></i></span>
+                    <p class="text-secondary mb-1 mt-3 small">Ledger Entries</p>
+                    <h3 class="fw-bold mb-0 fs-4"><%= metrics.transactionCount %></h3>
+                </a>
+            </div>
+
+            <div class="col-6 col-xl-3">
+                <a href="/admin/management/transactions" class="stat-card p-3">
+                    <span class="stat-icon bg-success bg-opacity-10 text-success"><i class="bi bi-currency-rupee" aria-hidden="true"></i></span>
+                    <p class="text-secondary mb-1 mt-3 small">Paid Order Amount</p>
+                    <h3 class="fw-bold mb-0 fs-5">₹<%= Number(metrics.paidAmount).toFixed(2) %></h3>
+                    <small class="text-muted"><%= metrics.paidOrderCount %> paid orders</small>
+                </a>
+            </div>
+
+            <div class="col-6 col-xl-3">
+                <a href="/admin/management/orders" class="stat-card p-3">
+                    <span class="stat-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-truck" aria-hidden="true"></i></span>
+                    <p class="text-secondary mb-1 mt-3 small">Pending COD Amount</p>
+                    <h3 class="fw-bold mb-0 fs-5">₹<%= Number(metrics.pendingCodAmount).toFixed(2) %></h3>
+                    <small class="text-muted"><%= metrics.pendingCodCount %> orders pending payment</small>
+                </a>
+            </div>
+
+            <div class="col-6 col-xl-3">
+                <a href="/admin/management/refunds" class="stat-card p-3">
+                    <span class="stat-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></span>
+                    <p class="text-secondary mb-1 mt-3 small">Completed Refunds</p>
+                    <h3 class="fw-bold mb-0 fs-5">₹<%= Number(metrics.refundedAmount).toFixed(2) %></h3>
+                </a>
+            </div>
+
         </div>
 
         <div class="row g-3 mt-1">
@@ -134,8 +176,8 @@
                                             <td><%= order.customer ? order.customer.name : 'Account unavailable' %></td>
                                             <td class="text-nowrap">₹<%= order.displayTotal.toFixed(2) %></td>
                                             <td class="pe-3">
-                                                <span class="badge bg-<%= order.status === 'pending' ? 'warning text-dark' : ['delivered', 'fulfilled'].includes(order.status) ? 'success' : order.status === 'cancelled' ? 'danger' : 'primary' %>">
-                                                    <%= order.status %>
+                                                <span class="badge bg-<%= ['pending','confirmed'].includes(order.status) ? 'warning text-dark' : ['delivered','fulfilled','refunded'].includes(order.status) ? 'success' : ['cancelled','returned','rejected'].includes(order.status) ? 'danger' : 'primary' %>">
+                                                    <%= order.status.replaceAll('_',' ') %>
                                                 </span>
                                             </td>
                                         </tr>
@@ -157,6 +199,8 @@
                         <a href="/product/products" class="quick-link"><i class="bi bi-box-seam" aria-hidden="true"></i>Manage Products</a>
                         <a href="/admin/management/banners" class="quick-link"><i class="bi bi-images" aria-hidden="true"></i>Manage Homepage Banners</a>
                         <a href="/admin/management/orders" class="quick-link"><i class="bi bi-cart3" aria-hidden="true"></i>View Orders</a>
+                        <a href="/admin/management/refunds" class="quick-link"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Manage Refunds</a>
+                        <a href="/admin/management/transactions" class="quick-link"><i class="bi bi-arrow-left-right" aria-hidden="true"></i>Transaction Ledger</a>
                     </div>
                 </div>
             </div>
@@ -167,6 +211,19 @@
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (() => {
+            let refreshTimer;
+            const eventSource = new EventSource("/admin/events/orders");
+            eventSource.addEventListener("order", () => {
+                clearTimeout(refreshTimer);
+                refreshTimer = setTimeout(() => window.location.reload(), 350);
+            });
+            eventSource.onerror = () => {
+                // EventSource reconnects automatically after temporary network failures.
+            };
+        })();
+    </script>
 
 </body>
 

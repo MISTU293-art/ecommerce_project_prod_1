@@ -57,30 +57,56 @@ const OrderSchema = new mongoose.Schema(
       enum: ["pending", "paid"],
       default: "pending",
     },
+    refundStatus: {
+      type: String,
+      enum: ["none", "requested", "refunded", "rejected"],
+      default: "none",
+      index: true,
+    },
+    statusHistory: [
+      {
+        _id: false,
+        status: {
+          type: String,
+          enum: ["pending", "confirmed", "accepted", "packed", "processing", "shipped", "out_for_delivery", "delivered", "cancelled", "returned", "fulfilled", "requested", "refunded", "rejected"],
+          required: true,
+        },
+        changedAt: {
+          type: Date,
+          default: Date.now,
+        },
+        note: {
+          type: String,
+          default: "",
+        },
+      },
+    ],
+    stockRestored: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
     product: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "products",
     },
     productName: {
       type: String,
-      required: true,
     },
     productImage: {
       type: String,
     },
     unitPrice: {
       type: Number,
-      required: true,
       min: 0,
     },
     quantity: {
       type: Number,
-      required: true,
       min: 1,
     },
     status: {
       type: String,
-      enum: ["pending", "accepted", "processing", "shipped", "delivered", "cancelled", "fulfilled"],
+      enum: ["pending", "confirmed", "accepted", "packed", "processing", "shipped", "out_for_delivery", "delivered", "cancelled", "returned", "fulfilled", "refunded", "rejected"],
       default: "pending",
     },
   },

@@ -17,6 +17,7 @@ function getPageNumbers(currentPage, totalPages) {
 
 async function showCustomerAccount(req, res) {
   try {
+    res.set("Cache-Control", "no-store");
     const requestedPage = Number.parseInt(req.query.page, 10);
     const safeRequestedPage =
       Number.isSafeInteger(requestedPage) && requestedPage > 0
@@ -44,7 +45,20 @@ async function showCustomerAccount(req, res) {
         return {
           ...order,
           displayItems,
-          displayTotal: Number.isFinite(order.totalAmount)
+          statusTimeline: order.status === "cancelled"
+            ? [{ label: "Cancelled", active: true, completed: true }]
+            : ["pending", "confirmed", "packed", "shipped", "out_for_delivery", "delivered"].map((status, index, steps) => ({
+                label: status === "pending" ? "Order placed"
+                  : status === "confirmed" ? "Confirmed"
+                    : status === "packed" ? "Packed"
+                      : status === "shipped" ? "Shipped"
+                        : status === "out_for_delivery" ? "Out for delivery"
+                          : "Delivered",
+                active: status === (order.status === "accepted" ? "confirmed" : order.status === "processing" ? "packed" : order.status),
+                completed: steps.indexOf(order.status === "accepted" ? "confirmed" : order.status === "processing" ? "packed" : order.status) >= index,
+                changedAt: order.statusHistory?.find((entry) => entry.status === status)?.changedAt,
+              })),
+          displayTotal: Number.isFinite(order.totalAmount) && order.totalAmount > 0
             ? order.totalAmount
             : displayItems.reduce(
               (sum, item) => sum + (item.unitPrice || 0) * (item.quantity || 0),
@@ -61,6 +75,13 @@ async function showCustomerAccount(req, res) {
         : req.query.cancel === "not-allowed"
           ? "Only your own pending orders can be cancelled."
           : "",
+      refundMessage: req.query.refund === "requested"
+        ? "Your refund request was submitted."
+        : req.query.refund === "exists"
+          ? "A refund request already exists for this order."
+          : req.query.refund === "invalid"
+            ? "This order is not eligible for a refund."
+            : "",
       totalOrders,
       currentPage,
       totalPages,

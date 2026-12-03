@@ -3,12 +3,15 @@ import mongoose from "mongoose";
 async function connectDb() {
   try {
     if (!process.env.MONGO_URI) {
-      console.log("MOngo Uri Missing in .env");
+      console.error("MONGO_URI is missing. Database connection was not started.");
+      return false;
     }
     await mongoose.connect(process.env.MONGO_URI);
-    console.log("Mongodb Connected");
+    console.log("MongoDB connected");
+    return true;
   } catch (err) {
-    console.log("Mongodb Connects Error", err);
+    console.error("MongoDB connection error:", err);
+    return false;
   }
 }
 

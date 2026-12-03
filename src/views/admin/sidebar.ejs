@@ -16,65 +16,31 @@
         {
             title: 'Overview', icon: 'bi-speedometer2',
             items: [
-                { key: 'dashboard', href: '/admin/dashboard',      icon: 'bi-speedometer2',   label: 'Dashboard' },
-                { key: 'analytics', href: '/superadmin/analytics', icon: 'bi-graph-up-arrow', label: 'Platform Analytics' }
+                { key: 'dashboard', href: '/admin/dashboard', icon: 'bi-speedometer2', label: 'Dashboard' }
             ]
         },
         {
             title: 'Users', icon: 'bi-people',
             items: [
-                { key: 'admins',    href: '/admin/management/admins', icon: 'bi-shield-check', label: 'Administrators' },
-                { key: 'sellers',   href: '/superadmin/sellers',      icon: 'bi-shop',         label: 'Sellers' },
-                { key: 'customers', href: '/superadmin/customers',    icon: 'bi-people',       label: 'Customers' },
-                { key: 'staff',     href: '/superadmin/staff',        icon: 'bi-person-badge', label: 'Staff & Employees' },
-                { key: 'roles',     href: '/superadmin/roles',        icon: 'bi-person-lock',  label: 'Roles & Permissions' }
+                { key: 'admins', href: '/admin/management/admins', icon: 'bi-shield-check', label: 'Administrators' }
             ]
         },
         {
             title: 'Marketplace', icon: 'bi-box-seam',
             items: [
-                { key: 'products',   href: '/product/products',      icon: 'bi-box-seam',               label: 'All Products' },
-                { key: 'addProduct', href: '/product/add',           icon: 'bi-plus-square',            label: 'Add Products' },
-                { key: 'categories', href: '/superadmin/categories', icon: 'bi-grid',                   label: 'Categories' },
-                { key: 'orders',     href: '/admin/management/orders', icon: 'bi-cart3',                  label: 'All Orders' },
-                { key: 'returns',    href: '/superadmin/returns',    icon: 'bi-arrow-counterclockwise', label: 'Returns & Refunds' },
-                { key: 'reviews',    href: '/superadmin/reviews',    icon: 'bi-star',                   label: 'Reviews & Moderation' }
-            ]
-        },
-        {
-            title: 'Payments', icon: 'bi-wallet2',
-            items: [
-                { key: 'payments',     href: '/superadmin/payments',     icon: 'bi-wallet2',          label: 'Payments' },
-                { key: 'commissions',  href: '/superadmin/commissions',  icon: 'bi-percent',          label: 'Seller Commissions' },
-                { key: 'payouts',      href: '/superadmin/payouts',      icon: 'bi-bank',             label: 'Seller Payouts' },
-                { key: 'transactions', href: '/superadmin/transactions', icon: 'bi-arrow-left-right', label: 'Transactions' },
-                { key: 'refunds',      href: '/superadmin/refunds',      icon: 'bi-cash-stack',       label: 'Refund Management' }
-            ]
-        },
-        {
-            title: 'Marketing', icon: 'bi-megaphone',
-            items: [
-                { key: 'coupons',       href: '/superadmin/coupons',       icon: 'bi-ticket-perforated', label: 'Coupons & Offers' },
-                { key: 'banners',       href: '/admin/management/banners', icon: 'bi-images',            label: 'Homepage Banners' },
-                { key: 'notifications', href: '/superadmin/notifications', icon: 'bi-bell',              label: 'Notifications' }
-            ]
-        },
-        {
-            title: 'System', icon: 'bi-gear',
-            items: [
-                { key: 'settings', href: '/superadmin/settings', icon: 'bi-gear',                   label: 'General Settings' },
-                { key: 'security', href: '/superadmin/security', icon: 'bi-shield-lock',            label: 'Security & Access' },
-                { key: 'logs',     href: '/superadmin/logs',     icon: 'bi-journal-text',           label: 'Activity Logs' },
-                { key: 'reports',  href: '/superadmin/reports',  icon: 'bi-file-earmark-bar-graph', label: 'System Reports' },
-                { key: 'backup',   href: '/superadmin/backup',   icon: 'bi-database',               label: 'Database Backup' }
+                { key: 'products', href: '/product/products', icon: 'bi-box-seam', label: 'All Products' },
+                { key: 'addProduct', href: '/product/add', icon: 'bi-plus-square', label: 'Add Products' },
+                { key: 'orders', href: '/admin/management/orders', icon: 'bi-cart3', label: 'All Orders' },
+                { key: 'refunds', href: '/admin/management/refunds', icon: 'bi-arrow-counterclockwise', label: 'Refunds' },
+                { key: 'transactions', href: '/admin/management/transactions', icon: 'bi-arrow-left-right', label: 'Transaction Ledger' },
+                { key: 'banners', href: '/admin/management/banners', icon: 'bi-images', label: 'Homepage Banners' }
             ]
         }
     ];
 
     // Account items live in the profile dropdown
     const accountItems = [
-        { key: 'profile', href: '#adminProfileModal', icon: 'bi-person-circle',   label: 'My Profile' },
-        { key: 'help',    href: '/superadmin/help',    icon: 'bi-question-circle', label: 'Support Center' }
+        { key: 'profile', href: '#adminProfileModal', icon: 'bi-person-circle', label: 'My Profile' }
     ];
 
     // Auto-detect active item (longest matching href wins)

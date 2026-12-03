@@ -177,7 +177,6 @@ async function allproducts(req, res) {
 
 async function productProfile(req,res) {
     try{
-
         const product = await ProductModel.findById(req.params._id).limit(1)
         if(!product){
             return res.redirect('/product/products')
@@ -188,7 +187,12 @@ async function productProfile(req,res) {
         })
     }
     catch(err){
-        return res.render("admin/error")
+        console.error("Product Profile Error:", err);
+        return res.status(500).render("admin/error", {
+            statusCode: 500,
+            title: "Unable to load product",
+            message: "We couldn't load this product. Please try again.",
+        });
     }
 }
 

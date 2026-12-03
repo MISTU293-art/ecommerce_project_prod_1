@@ -23,7 +23,11 @@
         <% if (cancellationMessage) { %>
           <div class="alert <%= cancellationMessage === 'Your pending order was cancelled.' ? 'alert-success' : 'alert-warning' %>" role="status"><%= cancellationMessage %></div>
         <% } %>
+        <% if (refundMessage) { %>
+          <div class="alert <%= refundMessage.includes('submitted') ? 'alert-success' : 'alert-warning' %>" role="status"><%= refundMessage %></div>
+        <% } %>
         <a href="/cart" class="btn btn-outline-primary">View cart</a>
+         
       </div>
 
       <div class="row g-3 mb-4">
@@ -74,15 +78,34 @@
                     <td><%= order.displayItems.reduce((sum, item) => sum + item.quantity, 0) %></td>
                     <td class="text-nowrap">₹<%= order.displayTotal.toFixed(2) %></td>
                     <td>
-                      <span class="badge bg-<%= order.status === 'pending' ? 'warning text-dark' : ['delivered', 'fulfilled'].includes(order.status) ? 'success' : order.status === 'cancelled' ? 'danger' : 'primary' %>"><%= order.status %></span>
-                      <% if (order.status === 'pending') { %>
-                        <form action="/account/orders/<%= order._id %>/cancel" method="POST" class="mt-2" onsubmit="return confirm('Cancel this pending order?');">
+                      <span class="badge bg-<%= ['pending','confirmed'].includes(order.status) ? 'warning text-dark' : ['delivered','fulfilled','refunded'].includes(order.status) ? 'success' : ['cancelled','returned','rejected'].includes(order.status) ? 'danger' : 'primary' %>"><%= order.status.replaceAll('_',' ') %></span>
+                      <div class="d-flex flex-column gap-1 mt-2 small" aria-label="Order tracking">
+                        <% order.statusTimeline.forEach((step, index) => { %>
+                          <div class="d-flex align-items-center gap-2">
+                            <span class="rounded-circle border d-inline-block" style="width:10px;height:10px;<%= step.completed ? 'background:#198754;border-color:#198754;' : step.active ? 'background:#0d6efd;border-color:#0d6efd;' : 'background:#fff;' %>"></span>
+                            <span class="<%= step.completed ? 'fw-semibold' : 'text-muted' %>"><%= step.label %></span>
+                            <% if (step.changedAt) { %><small class="text-muted"><%= new Date(step.changedAt).toLocaleString() %></small><% } %>
+                          </div>
+                        <% }) %>
+                      </div>
+                      <a href="/account/orders/<%= order._id %>/invoice" class="btn btn-link btn-sm px-0 mt-2">Download invoice</a>
+                      <% if (['pending','confirmed','accepted','packed','processing'].includes(order.status)) { %>
+                        <form action="/account/orders/<%= order._id %>/cancel" method="POST" class="mt-2" onsubmit="return confirm('Cancel this order before it is shipped?');">
                           <button class="btn btn-outline-danger btn-sm" type="submit">Cancel order</button>
                         </form>
+                      <% } %>
+                      <% if (['delivered','fulfilled'].includes(order.status) && order.paymentStatus === 'paid' && (!order.refundStatus || order.refundStatus === 'none')) { %>
+                        <form action="/account/orders/<%= order._id %>/refund" method="POST" class="mt-2" onsubmit="return confirm('Submit a refund request for this order?');">
+                          <input type="hidden" name="reason" value="Customer refund request">
+                          <button class="btn btn-outline-warning btn-sm" type="submit">Request refund</button>
+                        </form>
+                      <% } else if (order.refundStatus && order.refundStatus !== 'none') { %>
+                        <div class="small text-muted mt-2">Refund: <%= order.refundStatus %></div>
                       <% } %>
                     </td>
                     <td>
                       <div class="small fw-semibold">Cash on Delivery</div>
+                      <div class="small text-muted">Payment: <%= order.paymentStatus || 'pending' %></div>
                       <div class="small text-muted"><%= order.shippingAddress?.city || 'Address unavailable' %>, <%= order.shippingAddress?.state || '' %></div>
                     </td>
                     <td class="pe-3 text-nowrap"><%= new Date(order.createdAt).toLocaleDateString() %></td>
@@ -123,5 +146,18 @@
       <% } %>
     </main>
     <%- include('../partials/footer.ejs') %>
+    <script>
+      (() => {
+        let refreshTimer;
+        const eventSource = new EventSource("/events/orders");
+        eventSource.addEventListener("order", () => {
+          clearTimeout(refreshTimer);
+          refreshTimer = setTimeout(() => window.location.reload(), 350);
+        });
+        eventSource.onerror = () => {
+          // EventSource reconnects automatically after temporary network failures.
+        };
+      })();
+    </script>
   </body>
 </html>

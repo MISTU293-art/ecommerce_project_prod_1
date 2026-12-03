@@ -2,6 +2,10 @@ import mongoose from "mongoose";
 import { OrderModel } from "../models/order.model.js";
 import { ProductModel } from "../models/product.model.js";
 import { CustomerModel } from "../models/customer.model.js";
+import { publishOrderEvent } from "../utils/order_events.js";
+import { TransactionModel } from "../models/transaction.model.js";
+import { RefundModel } from "../models/refund.model.js";
+import { buildInvoicePdf } from "../utils/invoice.js";
 
 const checkoutFields = [
   "fullName",
@@ -247,11 +251,17 @@ async function placeCheckoutOrder(req, res) {
       [order] = await OrderModel.create([{
         customer: req.customer._id,
         items: orderItems,
+        product: orderItems[0].product,
+        productName: orderItems[0].productName,
+        productImage: orderItems[0].productImage,
+        unitPrice: orderItems[0].unitPrice,
+        quantity: orderItems[0].quantity,
         totalAmount,
         shippingAddress: address,
         paymentMethod: "cash_on_delivery",
         paymentStatus: "pending",
         status: "pending",
+        statusHistory: [{ status: "pending", changedAt: new Date(), note: "Order placed" }],
       }]);
     } catch (error) {
       for (const reservation of reservations) {
@@ -277,6 +287,21 @@ async function placeCheckoutOrder(req, res) {
       throw error;
     }
 
+    try {
+      await TransactionModel.create({
+        reference: `SALE-${order._id}`,
+        order: order._id,
+        customer: req.customer._id,
+        type: "sale",
+        direction: "credit",
+        amount: order.totalAmount,
+        status: "pending",
+        method: "cash_on_delivery",
+      });
+    } catch (transactionError) {
+      console.error("Sale Ledger Entry Error:", transactionError);
+    }
+
     let cartCleanupFailed = false;
     if (source === "cart") {
       try {
@@ -289,6 +314,14 @@ async function placeCheckoutOrder(req, res) {
         console.error("Ordered Cart Cleanup Error:", error);
       }
     }
+
+    publishOrderEvent({
+      type: "order.created",
+      audience: "all",
+      customerId: String(req.customer._id),
+      orderId: String(order._id),
+      status: order.status,
+    });
 
     return res.render("customer/order-confirmation", {
       order,
@@ -324,12 +357,22 @@ async function cancelCustomerOrder(req, res) {
       {
         _id: req.params.orderId,
         customer: req.customer._id,
-        status: "pending",
+        status: { $in: ["pending", "confirmed", "accepted", "packed", "processing"] },
       },
-      { $set: { status: "cancelled" } },
+      {
+        $set: { status: "cancelled" },
+        $push: { statusHistory: { status: "cancelled", changedAt: new Date(), note: "Cancelled by customer" } },
+      },
       { new: true },
     );
     if (!order) return res.redirect("/account?cancel=not-allowed");
+    publishOrderEvent({
+      type: "order.updated",
+      audience: "all",
+      customerId: String(req.customer._id),
+      orderId: String(order._id),
+      status: "cancelled",
+    });
 
     const items = order.items?.length
       ? order.items
@@ -343,6 +386,14 @@ async function cancelCustomerOrder(req, res) {
         console.error("Cancelled Order Stock Restore Error: product not found", item.product);
       }
     }
+    await OrderModel.updateOne(
+      { _id: order._id, stockRestored: false },
+      { $set: { stockRestored: true } },
+    );
+    await TransactionModel.updateOne(
+      { order: order._id, type: "sale" },
+      { $set: { status: "cancelled" } },
+    );
     return res.redirect("/account?cancelled=1");
   } catch (error) {
     console.error("Customer Order Cancellation Error:", error);
@@ -354,9 +405,106 @@ async function cancelCustomerOrder(req, res) {
   }
 }
 
+async function downloadCustomerInvoice(req, res) {
+  if (!mongoose.isValidObjectId(req.params.orderId)) {
+    return res.status(404).render("admin/error", {
+      statusCode: 404,
+      title: "Invoice not found",
+      message: "This invoice is invalid or unavailable.",
+    });
+  }
+  try {
+    const order = await OrderModel.findOne({
+      _id: req.params.orderId,
+      customer: req.customer._id,
+    }).populate("customer", "name email").lean();
+    if (!order) {
+      return res.status(404).render("admin/error", {
+        statusCode: 404,
+        title: "Invoice not found",
+        message: "This invoice does not belong to your account.",
+      });
+    }
+    const pdf = await buildInvoicePdf({ order, customer: order.customer });
+    res.set({
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `attachment; filename="invoice-${order._id}.pdf"`,
+      "Cache-Control": "no-store",
+      "Content-Length": pdf.length,
+    });
+    return res.send(pdf);
+  } catch (error) {
+    console.error("Customer Invoice Error:", error);
+    return res.status(500).render("admin/error", {
+      statusCode: 500,
+      title: "Unable to download invoice",
+      message: "We couldn't prepare this invoice.",
+    });
+  }
+}
+
+async function requestCustomerRefund(req, res) {
+  if (!mongoose.isValidObjectId(req.params.orderId)) {
+    return res.redirect("/account?refund=invalid");
+  }
+  try {
+    const order = await OrderModel.findOne({
+      _id: req.params.orderId,
+      customer: req.customer._id,
+      status: { $in: ["delivered", "fulfilled"] },
+      paymentStatus: "paid",
+    });
+    if (!order) return res.redirect("/account?refund=invalid");
+
+    const existing = await RefundModel.findOne({ order: order._id });
+    if (existing) return res.redirect("/account?refund=exists");
+
+    await RefundModel.create({
+      order: order._id,
+      customer: req.customer._id,
+      amount: order.totalAmount || order.unitPrice * order.quantity,
+      reason: String(req.body.reason || "").trim(),
+    });
+    await OrderModel.updateOne(
+      { _id: order._id },
+      {
+        $set: { refundStatus: "requested" },
+        $push: { statusHistory: { status: "requested", changedAt: new Date(), note: "Refund requested by customer" } },
+      },
+    );
+    await TransactionModel.create({
+      reference: `REFUND-${order._id}-REQUEST`,
+      order: order._id,
+      customer: req.customer._id,
+      type: "refund",
+      direction: "debit",
+      amount: order.totalAmount || order.unitPrice * order.quantity,
+      status: "pending",
+      method: "cash_on_delivery",
+    });
+    publishOrderEvent({
+      type: "refund.requested",
+      audience: "all",
+      customerId: String(req.customer._id),
+      orderId: String(order._id),
+      status: "requested",
+    });
+    return res.redirect("/account?refund=requested");
+  } catch (error) {
+    console.error("Customer Refund Request Error:", error);
+    return res.status(500).render("admin/error", {
+      statusCode: 500,
+      title: "Unable to request refund",
+      message: "We couldn't submit the refund request. Please try again.",
+    });
+  }
+}
+
 export {
   cancelCustomerOrder,
+  downloadCustomerInvoice,
   placeCheckoutOrder,
   redirectOrderToCheckout,
+  requestCustomerRefund,
   showCheckout,
 };

@@ -101,7 +101,6 @@ async function loginAdmin(req, res) {
 
     // Hash OTP
     const otpHash = await bcrypt.hash(otp, 10);
-
     // Remove previous OTPs for this email
     await otpModel.deleteMany({
       email: User.email
